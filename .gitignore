@@ -166,3 +166,7 @@ tags
 *.mpeg
 *.mpg
 *.m4v
+
+# Library data
+library.json
+.poster-cache/

@@ -1,4 +1,4 @@
-# 🎬 VLC-Style Video Player
+# VLC-Style Video Player
 
 A browser-based video player with **all-format support** and **multiple audio track switching** — built with Node.js, Express, and ffmpeg.
 

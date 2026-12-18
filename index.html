@@ -120,6 +120,11 @@
       opacity: 1 !important
     }
 
+    #vmain:fullscreen { width: 100vw; height: 100vh; background: #000 }
+    .ic { display: inline-block; vertical-align: -0.125em; flex-shrink: 0 }
+    .ic-wrap { display: inline-flex; align-items: center; justify-content: center }
+
+    .navseg{color:rgba(255,255,255,.55)}.navseg:hover{color:#fff}.navseg.on{background:linear-gradient(90deg,#ff6a00,#ff8a1e);color:#fff}
     .btn.on {
       color: #ff6a00 !important
     }
@@ -130,9 +135,17 @@
 
   <!-- TOPBAR -->
   <div class="h-11 bg-vlc-srf border-b border-white/5 flex items-center px-4 gap-3 flex-shrink-0">
+    <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-0.5 flex-shrink-0">
+      <button id="btnLibrary" title="Library (L)" onclick="Lib.open()"
+        class="navseg flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all"><span data-icon="library" class="ic-wrap"></span> Library</button>
+      <button id="btnPlayerView" title="Player" onclick="Lib.close()"
+        class="navseg flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all"><span data-icon="play" class="ic-wrap"></span> Player</button>
+    </div>
+    <button id="btnSidebar" title="Hide/Show sidebar (B)"
+      class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all flex-shrink-0"><span data-icon="sidebar" class="ic-wrap"></span></button>
     <div
       class="flex items-center gap-1.5 bg-gradient-to-r from-vlc-orange to-vlc-orange2 px-3 py-1 rounded-full text-xs font-bold text-white flex-shrink-0">
-      &#9654; VLC</div>
+      <span data-icon="play" class="ic-wrap "></span> VLC</div>
     <span class="font-semibold text-sm flex-shrink-0">Local Player</span>
     <div id="topNow" class="flex-1 text-xs text-white/30 overflow-hidden text-ellipsis whitespace-nowrap px-2">No file
       loaded</div>
@@ -147,11 +160,11 @@
   <div class="flex flex-1 min-h-0">
 
     <!-- SIDEBAR -->
-    <aside class="w-72 flex-shrink-0 bg-vlc-srf border-r border-white/5 flex flex-col overflow-hidden">
+    <aside id="sidebar" class="w-72 flex-shrink-0 bg-vlc-srf border-r border-white/5 flex flex-col overflow-hidden">
 
       <!-- FOLDER INPUT -->
       <div class="p-3 flex-shrink-0 border-b border-white/5 space-y-2">
-        <div class="text-[10px] font-bold tracking-widest uppercase text-white/30">&#128193; Video Folder</div>
+        <div class="text-[10px] font-bold tracking-widest uppercase text-white/30"><span data-icon="folder" class="ic-wrap mr-1"></span> Video Folder</div>
         <div class="flex gap-2">
           <input id="pathInput" type="text" placeholder="Scanning your Videos folder..." class="flex-1 bg-vlc-srf2 border border-white/10 rounded-lg px-3 py-2 text-xs text-white
                  placeholder-white/20 outline-none focus:border-vlc-orange/50 transition-colors min-w-0">
@@ -173,7 +186,7 @@
       <!-- STREAM URL ── online video URL / HLS / proxy -->
 <div class="px-3 py-2.5 flex-shrink-0 border-b border-white/5 space-y-2">
   <div class="text-[10px] font-bold tracking-widest uppercase text-white/30">
-    🌐 Stream URL
+    <span data-icon="globe" class="ic-wrap mr-1"></span> Stream URL
   </div>
   <div class="flex gap-2">
     <input
@@ -220,7 +233,7 @@
             title="List view"
             class="px-1.5 py-1 rounded text-sm transition-colors text-vlc-orange bg-vlc-orange/10"
           >
-            ☰
+            <span data-icon="list" class="ic-wrap "></span>
           </button>
           <button
             id="btnViewGrid"
@@ -228,7 +241,7 @@
             title="Grid view"
             class="px-1.5 py-1 rounded text-sm transition-colors text-white/30 hover:text-white hover:bg-white/10"
           >
-            ⊞
+            <span data-icon="grid" class="ic-wrap "></span>
           </button>
         </div>
       </div>
@@ -247,7 +260,7 @@
 
         <!-- Placeholder -->
         <div id="vph" class="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
-          <div class="text-6xl opacity-10">&#127916;</div>
+          <div class="text-6xl opacity-10"><span data-icon="film" class="ic-wrap "></span></div>
           <div class="text-white/20 text-sm text-center leading-relaxed">Scan a folder and click a video to play</div>
         </div>
 
@@ -263,14 +276,14 @@
           class="absolute inset-0 bg-black/75 flex-col items-center justify-center gap-4 z-[10] cursor-pointer">
           <div
             class="w-20 h-20 bg-vlc-orange hover:bg-vlc-orange2 rounded-full flex items-center justify-center text-3xl shadow-[0_0_40px_rgba(255,106,0,.5)] transition-colors">
-            &#9654;</div>
+            <span data-icon="play" class="ic-wrap "></span></div>
           <div class="text-white/60 text-sm">Click to play with audio</div>
         </div>
 
         <!-- Flash -->
         <div id="vflash" class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 z-[6]">
           <div id="flashDisc" class="w-16 h-16 bg-black/60 rounded-full flex items-center justify-center text-2xl">
-            &#9654;</div>
+            <span data-icon="play" class="ic-wrap "></span></div>
         </div>
 
         <!-- OSD -->
@@ -282,7 +295,7 @@
         <div id="tinfo"
           class="absolute right-4 bottom-24 w-56 bg-vlc-bg/95 backdrop-blur-xl border border-white/10 rounded-xl p-3.5 z-[9]"
           style="display:none">
-          <div class="text-[9px] font-bold uppercase tracking-[1px] text-white/30 mb-2.5">&#128202; Media Info</div>
+          <div class="text-[9px] font-bold uppercase tracking-[1px] text-white/30 mb-2.5"><span data-icon="chart" class="ic-wrap mr-1"></span> Media Info</div>
           <div id="tinfoRows"></div>
         </div>
       </div>
@@ -308,18 +321,18 @@
         <!-- Button row -->
         <div class="flex items-center gap-0.5">
           <button id="btnPlay"
-            class="btn p-1.5 rounded-lg text-xl hover:bg-white/10 active:scale-90 transition-all">&#9654;</button>
+            class="btn p-1.5 rounded-lg text-xl hover:bg-white/10 active:scale-90 transition-all"><span data-icon="play" class="ic-wrap "></span></button>
           <button id="btnStop"
-            class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 active:scale-90 transition-all">&#9209;</button>
+            class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 active:scale-90 transition-all"><span data-icon="stop" class="ic-wrap "></span></button>
           <button id="btnRew" class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 active:scale-90 transition-all"
-            title="-10s (←)">&#9194;</button>
+            title="-10s (←)"><span data-icon="rew" class="ic-wrap "></span></button>
           <button id="btnFwd" class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 active:scale-90 transition-all"
-            title="+10s (→)">&#9193;</button>
+            title="+10s (→)"><span data-icon="fwd" class="ic-wrap "></span></button>
 
           <div class="w-px h-4 bg-white/10 mx-1 flex-shrink-0"></div>
 
           <button id="btnMute"
-            class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 active:scale-90 transition-all">&#128266;</button>
+            class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 active:scale-90 transition-all"><span data-icon="volHigh" class="ic-wrap "></span></button>
           <input id="volRange" type="range" class="w-16 mx-1" min="0" max="1" step="0.05" value="1">
 
           <div
@@ -332,7 +345,7 @@
     style="display:none"
     class="text-[9px] font-bold text-white bg-red-600 px-1.5 py-0.5 rounded-full uppercase tracking-wide animate-pulse"
   >
-    ● LIVE
+    <span class="inline-block w-1.5 h-1.5 rounded-full bg-white mr-1 align-middle"></span>LIVE
   </span>
 </div>
 
@@ -340,7 +353,7 @@
             <!-- FIX 1: audWrap uses style="display:none" not Tailwind hidden -->
             <div id="audWrap" style="display:none"
               class="items-center gap-1.5 bg-vlc-srf2 border border-white/10 rounded-lg px-2.5 py-1.5">
-              <span class="text-xs">&#127925;</span>
+              <span class="text-xs"><span data-icon="music" class="ic-wrap "></span></span>
               <span class="text-[11px] text-white/40">Audio:</span>
               <select id="audSel"
                 class="bg-transparent border-none text-white text-xs outline-none cursor-pointer max-w-[250px]"></select>
@@ -358,12 +371,12 @@
               <option value="3">3×</option>
             </select>
             <button id="btnLoop"
-              class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all">&#128257;</button>
+              class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all"><span data-icon="loop" class="ic-wrap "></span></button>
             <button id="btnAutoplay"
               title="Auto-next (N)"
-              class="btn on p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all">&#9197;</button>
+              class="btn on p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all"><span data-icon="next" class="ic-wrap "></span></button>
             <button id="btnInfo"
-              class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all">&#8505;</button>
+              class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all"><span data-icon="info" class="ic-wrap "></span></button>
             <button id="btnPip" title="Picture-in-Picture (P)"
               class="btn p-1.5 rounded-lg hover:bg-white/10 transition-all flex items-center justify-center">
               <svg width="17" height="17" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -372,7 +385,7 @@
               </svg>
             </button>
             <button id="btnFs"
-              class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all">&#9974;</button>
+              class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all"><span data-icon="fullscreen" class="ic-wrap "></span></button>
           </div>
         </div>
       </div>
@@ -401,6 +414,49 @@
     };
     const $ = id => document.getElementById(id);
     const vid = $('vid');
+
+    /* ── SVG ICONS (no emoji anywhere) ───────────────────────────────────────── */
+    const _svg = (d, fill) => `<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const _spk = '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>';
+    const ICON = {
+      library: _svg('<path d="M4 4v16"/><path d="M9 4v16"/><rect x="13" y="4" width="7" height="16" rx="1.5" transform="rotate(-8 16.5 12)"/>'),
+      bookmark: _svg('<path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/>'),
+      plus: _svg('<path d="M12 5v14M5 12h14"/>'),
+      trash: _svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+      refresh: _svg('<path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/>'),
+      close: _svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+      search: _svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
+      tv: _svg('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/>'),
+      movie: _svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'),
+      check: _svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+      play: _svg('<path d="M7 4.5v15l13-7.5z"/>', 1),
+      pause: _svg('<rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/>', 1),
+      stop: _svg('<rect x="6" y="6" width="12" height="12" rx="1.5"/>', 1),
+      rew: _svg('<path d="M11 6v12L2.5 12z"/><path d="M21.5 6v12L13 12z"/>', 1),
+      fwd: _svg('<path d="M13 6v12l8.5-6z"/><path d="M2.5 6v12L11 12z"/>', 1),
+      volHigh: _svg(_spk + '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
+      volLow: _svg(_spk + '<path d="M15.5 8.5a5 5 0 0 1 0 7"/>'),
+      mute: _svg(_spk + '<path d="M22 9l-6 6M16 9l6 6"/>'),
+      loop: _svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
+      next: _svg('<path d="M5 4.5v15l10-7.5z" fill="currentColor"/><path d="M19 5v14"/>'),
+      arrow: _svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+      info: _svg('<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/>'),
+      fullscreen: _svg('<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>'),
+      pip: _svg('<rect x="2.5" y="4.5" width="19" height="14" rx="2"/><rect x="12" y="11" width="8" height="5.5" rx="1" fill="currentColor"/>'),
+      folder: _svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+      film: _svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 12h4M3 16h4M17 8h4M17 12h4M17 16h4"/>'),
+      globe: _svg('<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16.5 0 19M12 2.5c-3 3-3 16.5 0 19"/>'),
+      sidebar: _svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'),
+      list: _svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+      grid: _svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>'),
+      up: _svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
+      warn: _svg('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'),
+      error: _svg('<circle cx="12" cy="12" r="9.5"/><path d="M15 9l-6 6M9 9l6 6"/>'),
+      music: _svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+      speed: _svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+      chart: _svg('<path d="M5 20V11M12 20V4M19 20v-6"/>'),
+    };
+    document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICON[el.dataset.icon] || ''; });
     let hlsInstance = null; // hls.js instance for M3U8 streams
 
     /* ── UTILS ────────────────────────────────────────────────────────────────── */
@@ -418,8 +474,9 @@
     // escJs is for JavaScript strings in onclick attributes
     function escJs(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r'); }
 
-    function showOSD(msg, ms = 2300) {
-      $('osd').textContent = msg; $('osd').classList.add('on');
+    function showOSD(msg, icon, ms = 2300) {
+      $('osd').innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px">${ICON[icon] || ''}<span></span></span>`;
+      $('osd').querySelector('span > span').textContent = msg; $('osd').classList.add('on');
       clearTimeout(S.osdTimer); S.osdTimer = setTimeout(() => $('osd').classList.remove('on'), ms);
     }
     // FIX 1: display:'flex' works because we no longer use Tailwind 'hidden' class
@@ -428,12 +485,14 @@
     function showCTP() { $('clickToPlay').style.display = 'flex'; }
     function hideCTP() { $('clickToPlay').style.display = 'none'; }
     function flash(p) {
-      $('flashDisc').textContent = p ? '▶' : '⏸';
+      $('flashDisc').innerHTML = p ? ICON.play : ICON.pause;
       $('vflash').classList.remove('flash-go'); void $('vflash').offsetWidth; $('vflash').classList.add('flash-go');
     }
-    function syncMute() { $('btnMute').textContent = vid.muted || vid.volume === 0 ? '🔇' : vid.volume < .5 ? '🔈' : '🔊'; }
+    function syncMute() { $('btnMute').innerHTML = vid.muted || vid.volume === 0 ? ICON.mute : vid.volume < .5 ? ICON.volLow : ICON.volHigh; }
     // CRITICAL: transcode = S.offset + vid.currentTime; direct/HLS/URL-direct = vid.currentTime
-    function actualTime() { return S.isDirect || S.isHls ? vid.currentTime : S.offset + vid.currentTime; }
+    const _ctDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+    const rawCT = () => _ctDesc.get.call(vid);
+    function actualTime() { return S.isDirect || S.isHls ? rawCT() : S.offset + rawCT(); }
 
     /* ── URL STREAMING HELPERS ───────────────────────────────────────────────── */
 
@@ -476,7 +535,7 @@
       }
       const st = $("urlStatus");
       if (st) {
-        st.textContent = isLive ? "● Live stream" : "";
+        st.textContent = isLive ? "Live stream" : "";
         st.style.color = isLive ? "#f87171" : "rgba(255,255,255,.3)";
       }
     }
@@ -484,7 +543,7 @@
     // Set up hls.js for an M3U8 URL
     function setupHls(url) {
       if (typeof Hls === "undefined") {
-        showOSD("⚠️ hls.js failed to load");
+        showOSD("hls.js failed to load", 'warn');
         return;
       }
       if (Hls.isSupported()) {
@@ -529,15 +588,15 @@
           if (!data.fatal) return;
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
-              showOSD("⚠️ HLS network error — retrying…");
+              showOSD("HLS network error — retrying…", 'warn');
               hlsInstance.startLoad();
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
-              showOSD("⚠️ HLS media error — recovering…");
+              showOSD("HLS media error — recovering…", 'warn');
               hlsInstance.recoverMediaError();
               break;
             default:
-              showOSD("⚠️ HLS fatal: " + data.details);
+              showOSD("HLS fatal: " + data.details, 'warn');
               destroyHls();
               break;
           }
@@ -551,7 +610,7 @@
           showCTP();
         });
       } else {
-        showOSD("⚠️ HLS not supported — falling back to proxy");
+        showOSD("HLS not supported — falling back to proxy", 'warn');
         loadUrlStream(0);
       }
     }
@@ -560,10 +619,11 @@
     async function playUrl(inputUrl) {
       const url = (inputUrl || $("urlInput")?.value || "").trim();
       if (!url) {
-        showOSD("⚠️ Enter a URL first");
+        showOSD("Enter a URL first", 'warn');
         return;
       }
 
+      S.libCtx = null; stopMse(); S.mse = false;
       // Stop any existing local file or URL stream
       destroyHls();
       S.isUrl = true;
@@ -610,9 +670,11 @@
           S.info = await r.json();
           S.duration = S.info.format?.duration || 0;
           S.isLive = !isFinite(S.duration) || S.duration < 0.5;
+        } else {
+          showOSD("Could not read duration (probe failed) - seeking disabled", 'warn');
         }
       } catch {
-        /* probe failed — treat as live/unknown */
+        showOSD("Could not read duration (probe failed) - seeking disabled", 'warn');
       }
 
       const extLabel =
@@ -643,12 +705,13 @@
 
     // Load/seek a URL proxy stream through /stream-url
     function loadUrlStream(startTime, audioIdx) {
-      S.offset = startTime;
+      S.offset = startTime; stopMse(); S.mse = false;
       if (audioIdx !== undefined) S.audioIdx = audioIdx;
-      const aidx = S.info?.audio?.length > 0 ? S.audioIdx : -1;
+      // Probe may have failed (info null) — still request audio track 0 (server maps it optionally)
+      const aidx = S.info && !S.info.audio?.length ? -1 : S.audioIdx;
       const vol = vid.volume || parseFloat($("volRange").value) || 1,
         muted = vid.muted;
-      vid.src = `/stream-url?url=${encodeURIComponent(S.streamUrl)}&audio=${aidx}&start=${startTime.toFixed(3)}`;
+      setTranscodeSrc(`/stream-url?url=${encodeURIComponent(S.streamUrl)}&audio=${aidx}&start=${startTime.toFixed(3)}`, startTime);
       vid.volume = vol;
       vid.muted = muted;
       const p = vid.play();
@@ -689,7 +752,7 @@
         videos: home ? home + sep + (home.includes('\\') ? 'Videos' : 'Movies') : '',
       };
       const p = paths[type] || '';
-      if (!p) { showOSD('⚠️ Home path not loaded yet — try scanning manually'); return; }
+      if (!p) { showOSD('Home path not loaded yet — try scanning manually', 'warn'); return; }
       $('pathInput').value = p;
       scanFolder(p);  // ← auto-scan immediately on shortcut click
     }
@@ -697,7 +760,7 @@
     /* ── FOLDER SCANNING ─────────────────────────────────────────────────────── */
     async function scanFolder(dir) {
       dir = dir || $('pathInput').value.trim();
-      if (!dir) { showOSD('⚠️ Enter a folder path'); return; }
+      if (!dir) { showOSD('Enter a folder path', 'warn'); return; }
       const st = $('scanStatus');
       st.textContent = 'Scanning…'; st.style.color = 'rgba(255,255,255,.3)';
       try {
@@ -716,7 +779,7 @@
         S._lastDirs = d.dirs || [];
         S._lastFiles = d.files || [];
         renderBrowser(S._lastDirs, S._lastFiles);
-      } catch (err) { st.textContent = '❌ ' + err.message; st.style.color = '#f87171'; }
+      } catch (err) { st.textContent = err.message; st.style.color = '#f87171'; }
     }
 
     function renderRecent() {
@@ -726,7 +789,7 @@
       const hd = '<div class="px-3 pt-1.5 pb-0.5 text-[9px] font-bold uppercase tracking-widest text-white/20">Recent</div>';
       el.innerHTML = hd + S.recentDirs.map(d => {
         const label = d.replace(/\\/g, '/').split('/').filter(Boolean).pop() || d;
-        return `<div class="recent-dir block w-full text-left px-3 py-1.5 text-[11px] text-white/30 hover:text-white hover:bg-vlc-srf2 truncate transition-colors cursor-pointer" data-dir="${escH(d)}" title="${escH(d)}">📁 ${escH(label)}</div>`;
+        return `<div class="recent-dir block w-full text-left px-3 py-1.5 text-[11px] text-white/30 hover:text-white hover:bg-vlc-srf2 truncate transition-colors cursor-pointer" data-dir="${escH(d)}" title="${escH(d)}"><span class="inline-block mr-1">${ICON.folder}</span>${escH(label)}</div>`;
       }).join('');
     }
 
@@ -747,7 +810,7 @@
 
     /* ── renderBrowser: unified dirs + files in #fileList ────────────────────── */
     // Replaces the old separate renderDirs() + renderFiles().
-    // Renders: [← Parent] → [📁 Folders] → [── N videos ──] → [🎬 Files]
+    // Renders: [Parent] > [Folders] > [N videos] > [Files]
     function renderBrowser(dirs, files) {
       const el = $('fileList');
       $('fileCount').textContent = files.length;
@@ -763,7 +826,7 @@
              data-dir-path="${escH(parent)}">
           <div class="w-[52px] h-[33px] bg-vlc-srf2 rounded flex-shrink-0
                       flex items-center justify-center text-base text-white/40">
-            ↑
+            ${ICON.up}
           </div>
           <div class="flex-1 min-w-0">
             <div class="text-xs font-medium text-white/50 group-hover:text-white transition-colors">
@@ -782,7 +845,7 @@
              data-dir-path="${escH(d.path)}">
           <div class="w-[52px] h-[33px] bg-vlc-srf2 rounded flex-shrink-0
                       flex items-center justify-center text-lg text-white/30">
-            📁
+            ${ICON.folder}
           </div>
           <div class="flex-1 min-w-0">
             <div class="text-xs font-medium text-white/70 truncate
@@ -827,7 +890,7 @@
               <div class="w-full aspect-video bg-vlc-srf3 overflow-hidden">
                 <img src="/thumb?path=${encodeURIComponent(f.path)}" alt=""
                      class="w-full h-full object-cover"
-                     onerror="this.parentNode.innerHTML='<div class=\'w-full h-full flex items-center justify-center text-2xl\'>🎬</div>'">
+                     onerror="this.parentNode.innerHTML=ICON.film;this.parentNode.classList.add('flex','items-center','justify-center','text-2xl','text-white/30')">
               </div>
               <div class="px-1.5 py-1 bg-vlc-srf2">
                 <div class="text-[10px] font-medium truncate ${act ? 'text-vlc-orange2' : 'text-white/80'}"
@@ -839,7 +902,7 @@
               </div>
               <div class="row-act opacity-0 transition-opacity absolute inset-0 flex items-center justify-center
                           bg-black/40 pointer-events-none">
-                <span class="text-white text-2xl">▶</span>
+                <span class="text-white text-2xl">${ICON.play}</span>
               </div>
             </div>`;
             })
@@ -857,7 +920,7 @@
             <div class="w-[52px] h-[33px] bg-vlc-srf3 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-base">
               <img src="/thumb?path=${encodeURIComponent(f.path)}" alt=""
                    class="w-full h-full object-cover"
-                   onerror="this.parentNode.innerHTML='🎬'">
+                   onerror="this.parentNode.innerHTML=ICON.film">
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-xs font-medium truncate ${act ? 'text-vlc-orange2' : 'text-white'}"
@@ -868,7 +931,7 @@
               </div>
             </div>
             <div class="row-act opacity-0 transition-opacity flex-shrink-0">
-              <span class="text-[10px] px-2 py-1 rounded bg-vlc-orange/20 text-vlc-orange font-bold">▶</span>
+              <span class="text-[10px] px-2 py-1 rounded bg-vlc-orange/20 text-vlc-orange font-bold">${ICON.play}</span>
             </div>
           </div>`;
           })
@@ -916,6 +979,7 @@
 
     /* ── PLAYER ──────────────────────────────────────────────────────────────── */
     async function playFile(filePath, fileName) {
+      S.libCtx = null;
       // Stop any URL stream / HLS before playing a local file
       destroyHls();
       S.isUrl = false; S.streamUrl = ''; S.isLive = false;
@@ -933,7 +997,7 @@
         S.info = await r.json(); S.duration = S.info.format.duration || 0;
         $('timeTot').textContent = fmt(S.duration); buildAudSel(S.info.audio);
         showLoad('Buffering…'); loadStream(0, 0);
-      } catch (err) { hideLoad(); $('vph').style.display = 'flex'; showOSD('❌ ' + err.message); }
+      } catch (err) { hideLoad(); $('vph').style.display = 'flex'; showOSD('' + err.message, 'error'); }
     }
 
     function buildAudSel(tracks) {
@@ -948,8 +1012,99 @@
       $('audSel').value = '0';
     }
 
+    /* ── MSE transcode player ───────────────────────────────────────────────
+       Feeds the ffmpeg fragmented-MP4 into a MediaSource with timestampOffset = seek
+       start and duration = real total. The <video> element then reports the REAL
+       position and duration, so native/Picture-in-Picture controls show the proper
+       timeline (e.g. 9:14 / 3:30:25) and seeking works. Falls back to plain src. */
+    let mseState = null;
+    function stopMse() {
+      if (!mseState) return;
+      mseState.cancel = true;
+      try { mseState.ctrl.abort(); } catch { }
+      try { URL.revokeObjectURL(mseState.objUrl); } catch { }
+      mseState = null;
+    }
+    function setTranscodeSrc(url, start) {
+      stopMse();
+      S.mse = false;
+      if (!window.MediaSource || !(S.duration > 0) || S.isLive) { S.offset = start; vid.src = url; return; }
+      S.mse = true; S.offset = 0;
+      const st = mseState = { cancel: false, ready: false, ctrl: new AbortController(), start };
+      const ms = new MediaSource();
+      st.objUrl = URL.createObjectURL(ms);
+      vid.src = st.objUrl;
+      const sleep = (ms_) => new Promise((r) => setTimeout(r, ms_));
+      const fallback = () => { if (st.cancel) return; stopMse(); S.mse = false; S.offset = start; vid.src = url; };
+      ms.addEventListener('sourceopen', async () => {
+        if (st.cancel || st.opened) return; st.opened = true;
+        let sb, reader;
+        const idle = () => new Promise((r) => { if (!sb.updating) r(); else sb.addEventListener('updateend', r, { once: true }); });
+        try {
+          const resp = await fetch(url, { signal: st.ctrl.signal });
+          if (!resp.ok || !resp.body) throw new Error('stream ' + resp.status);
+          reader = resp.body.getReader();
+          // read until the init segment (moov with avcC) is available
+          let head = new Uint8Array(0), done = false;
+          const find = (a, tag) => { const t = [...tag].map((c) => c.charCodeAt(0)); outer: for (let i = 0; i + 4 <= a.length; i++) { for (let j = 0; j < 4; j++) if (a[i + j] !== t[j]) continue outer; return i; } return -1; };
+          let ai = -1;
+          while (!done && (ai = find(head, 'avcC')) < 0 && head.length < (4 << 20)) {
+            const r = await reader.read(); if (r.done) { done = true; break; }
+            const n = new Uint8Array(head.length + r.value.length); n.set(head); n.set(r.value, head.length); head = n;
+          }
+          if (ai < 0) throw new Error('no avc config');
+          const hex = (b) => b.toString(16).padStart(2, '0');
+          const vc = 'avc1.' + hex(head[ai + 5]) + hex(head[ai + 6]) + hex(head[ai + 7]);
+          const hasAudio = find(head, 'mp4a') >= 0;
+          const mime = `video/mp4; codecs="${vc}${hasAudio ? ',mp4a.40.2' : ''}"`;
+          if (!MediaSource.isTypeSupported(mime)) throw new Error('unsupported ' + mime);
+          sb = ms.addSourceBuffer(mime);
+          sb.mode = 'segments';
+          sb.timestampOffset = start;
+          try { ms.duration = S.duration; } catch { }
+          const append = async (chunk) => {
+            for (let tries = 0; tries < 4; tries++) {
+              if (st.cancel) return;
+              await idle();
+              try { sb.appendBuffer(chunk); await idle(); return; }
+              catch (e) {
+                if (e.name !== 'QuotaExceededError') throw e;
+                const ct = rawCT(); if (sb.buffered.length) { try { sb.remove(0, Math.max(0, ct - 10)); } catch { } await idle(); }
+                await sleep(500);
+              }
+            }
+          };
+          await append(head);
+          if (start > 0) _ctDesc.set.call(vid, start);
+          st.ready = true;
+          while (!st.cancel) {
+            // back-pressure: keep ~90 s buffered ahead, trim what was played
+            while (!st.cancel && sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - rawCT() > 90) await sleep(700);
+            if (st.cancel) return;
+            if (sb.buffered.length && rawCT() - sb.buffered.start(0) > 60) { await idle(); try { sb.remove(sb.buffered.start(0), rawCT() - 30); } catch { } }
+            const r = await reader.read();
+            if (r.done) break;
+            await append(r.value);
+          }
+          if (!st.cancel) { await idle(); if (ms.readyState === 'open') ms.endOfStream(); }
+        } catch (e) {
+          if (st.cancel || e.name === 'AbortError') return;
+          console.warn('[mse] falling back:', e.message);
+          if (!st.ready) fallback();
+        }
+      });
+    }
+    // Native seeks (e.g. from the browser's PiP window) outside the buffered range -> restart stream there
+    vid.addEventListener('seeking', () => {
+      if (!S.mse || !mseState || !mseState.ready) return;
+      const t = rawCT(), b = vid.buffered; let inside = !b.length || Math.abs(t - mseState.start) < 1.5;
+      for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i) + 0.05) inside = true;
+      if (!inside && S.duration > 0) seekTo(t);
+    });
+
     function loadStream(startTime, audioIdx) {
       S.offset = startTime; if (audioIdx !== undefined) S.audioIdx = audioIdx;
+      stopMse(); S.mse = false;
       const aidx = (S.info?.audio?.length > 0) ? S.audioIdx : -1;
       // FIX 5: canDirect now checks audio codec too
       S.isDirect = canDirect(S.fileName, S.info, S.audioIdx);
@@ -959,7 +1114,7 @@
         vid.volume = vol; vid.muted = muted;
         if (startTime > 0) vid.addEventListener('loadedmetadata', function f() { vid.currentTime = startTime; vid.removeEventListener('loadedmetadata', f); });
       } else {
-        vid.src = `/stream?path=${encodeURIComponent(S.filePath)}&audio=${aidx}&start=${startTime.toFixed(3)}`;
+        setTranscodeSrc(`/stream?path=${encodeURIComponent(S.filePath)}&audio=${aidx}&start=${startTime.toFixed(3)}`, startTime);
         vid.volume = vol; vid.muted = muted;
       }
       const p = vid.play();
@@ -973,6 +1128,7 @@
       if (document.pictureInPictureElement === vid)
         document.exitPictureInPicture().catch(() => {});
       destroyHls();
+      stopMse(); S.mse = false;
       vid.pause();
       vid.src = "";
       S.filePath = null;
@@ -989,7 +1145,7 @@
       $("vph").style.display = "flex";
       hideLoad();
       hideCTP();
-      $("btnPlay").textContent = "▶";
+      $("btnPlay").innerHTML = ICON.play;
       $("splayed").style.width = "0";
       $("sbuf").style.width = "0";
       $("timeCur").textContent = "0:00";
@@ -1008,10 +1164,10 @@
     vid.addEventListener('loadstart', () => { if (S.filePath) showLoad('Connecting…'); });
     vid.addEventListener('waiting', () => showLoad('Buffering…'));
     vid.addEventListener('canplay', () => hideLoad());
-    vid.addEventListener('playing', () => { hideLoad(); hideCTP(); $('btnPlay').textContent = '⏸'; });
-    vid.addEventListener('pause', () => $('btnPlay').textContent = '▶');
+    vid.addEventListener('playing', () => { hideLoad(); hideCTP(); $('btnPlay').innerHTML = ICON.pause; });
+    vid.addEventListener('pause', () => $('btnPlay').innerHTML = ICON.play);
     vid.addEventListener('volumechange', syncMute);
-    vid.addEventListener('error', () => { hideLoad(); if (S.filePath || S.isUrl) showOSD('⚠️ Stream error — check console'); });
+    vid.addEventListener('error', () => { hideLoad(); if (S.filePath || S.isUrl) showOSD('Stream error — check console', 'warn'); });
     vid.addEventListener('durationchange', () => {
   if (
     (S.isDirect || S.isHls) &&
@@ -1026,12 +1182,12 @@
     vid.addEventListener('enterpictureinpicture', () => {
       S.isPip = true;
       $('btnPip').classList.add('on');
-      showOSD('⧉ Picture-in-Picture ON');
+      showOSD('Picture-in-Picture ON', 'pip');
     });
     vid.addEventListener('leavepictureinpicture', () => {
       S.isPip = false;
       $('btnPip').classList.remove('on');
-      showOSD('⧉ Picture-in-Picture OFF');
+      showOSD('Picture-in-Picture OFF', 'pip');
     });
     vid.addEventListener('ended', () => {
   const t = actualTime(),
@@ -1067,17 +1223,17 @@
   }
 
   // Auto-next: local files only (URLs have no playlist)
-  if (!S.isUrl && S.autoplay && S._lastFiles?.length > 0 && S.filePath) {
+  if (!S.isUrl && !S.libCtx && S.autoplay && S._lastFiles?.length > 0 && S.filePath) {
     const idx = S._lastFiles.findIndex((f) => f.path === S.filePath);
     if (idx !== -1 && idx + 1 < S._lastFiles.length) {
       const next = S._lastFiles[idx + 1];
-      showOSD(`⏭ Next: ${next.name}`);
+      showOSD(`Next: ${next.name}`, 'next');
       playFile(next.path, next.name);
       return;
     }
   }
 
-  $("btnPlay").textContent = "▶";
+  $("btnPlay").innerHTML = ICON.play;
 });
     vid.addEventListener('timeupdate', () => {
   const t = actualTime();
@@ -1108,28 +1264,30 @@
       $('stip').textContent = fmt(pct * S.duration); $('stip').style.left = (pct * 100) + '%'; $('stip').style.opacity = '1';
     });
     sbar.addEventListener('mouseleave', () => $('stip').style.opacity = '0');
+    // Seek to an absolute time (seconds) in any playback mode
+    function seekTo(t) {
+      if (!S.filePath && !S.isUrl) return;
+      if (S.isLive || !S.duration) {
+        if (S.isLive) showOSD("Cannot seek live stream", 'warn');
+        return;
+      }
+      t = Math.max(0, Math.min(S.duration, t));
+      if (S.isDirect || S.isHls) {
+        vid.currentTime = t;
+      } else if (S.isUrl) {
+        showLoad("Seeking…");
+        loadUrlStream(t);
+      } else {
+        showLoad("Seeking…");
+        loadStream(t);
+      }
+      showOSD(fmt(t), 'fwd');
+    }
     sbar.addEventListener('click', e => {
-  if (!S.filePath && !S.isUrl) return;
-  if (S.isLive || !S.duration) {
-    if (S.isLive) showOSD("⚠️ Cannot seek live stream");
-    return;
-  }
-  const r = sbar.getBoundingClientRect(),
-    pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-    t = pct * S.duration;
-  if (S.isDirect || S.isHls) {
-    vid.currentTime = t;
-    showOSD(`⏩ ${fmt(t)}`);
-  } else if (S.isUrl) {
-    showLoad("Seeking…");
-    loadUrlStream(t);
-    showOSD(`⏩ ${fmt(t)}`);
-  } else {
-    showLoad("Seeking…");
-    loadStream(t);
-    showOSD(`⏩ ${fmt(t)}`);
-  }
-});
+      const r = sbar.getBoundingClientRect(),
+        pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      seekTo(pct * S.duration);
+    });
 
     /* ── CONTROLS ────────────────────────────────────────────────────────────── */
     $('vwrap').addEventListener('click', e => { if (e.target === $('vwrap') || e.target === vid) togglePlay(); });
@@ -1145,52 +1303,52 @@
     $('btnRew').addEventListener('click', () => {
   if (!S.filePath && !S.isUrl) return;
   if (S.isLive) {
-    showOSD("⚠️ Cannot seek live stream");
+    showOSD("Cannot seek live stream", 'warn');
     return;
   }
   const t = Math.max(0, actualTime() - 10);
   if (S.isDirect || S.isHls) {
     vid.currentTime = t;
-    showOSD(`⏪ ${fmt(t)}`);
+    showOSD(`${fmt(t)}`, 'rew');
   } else if (S.isUrl) {
     showLoad("Seeking…");
     loadUrlStream(t);
-    showOSD(`⏪ ${fmt(t)}`);
+    showOSD(`${fmt(t)}`, 'rew');
   } else {
     showLoad("Seeking…");
     loadStream(t);
-    showOSD(`⏪ ${fmt(t)}`);
+    showOSD(`${fmt(t)}`, 'rew');
   }
 });
 $('btnFwd').addEventListener('click', () => {
   if (!S.filePath && !S.isUrl) return;
   if (S.isLive) {
-    showOSD("⚠️ Cannot seek live stream");
+    showOSD("Cannot seek live stream", 'warn');
     return;
   }
   const t = Math.min(S.duration || 999999, actualTime() + 10);
   if (S.isDirect || S.isHls) {
     vid.currentTime = t;
-    showOSD(`⏩ ${fmt(t)}`);
+    showOSD(`${fmt(t)}`, 'fwd');
   } else if (S.isUrl) {
     showLoad("Seeking…");
     loadUrlStream(t);
-    showOSD(`⏩ ${fmt(t)}`);
+    showOSD(`${fmt(t)}`, 'fwd');
   } else {
     showLoad("Seeking…");
     loadStream(t);
-    showOSD(`⏩ ${fmt(t)}`);
+    showOSD(`${fmt(t)}`, 'fwd');
   }
 });
     $('btnMute').addEventListener('click', () => {
       vid.muted = !vid.muted; if (!vid.muted && vid.volume === 0) { vid.volume = 0.8; $('volRange').value = 0.8; }
-      syncMute(); showOSD(vid.muted ? '🔇 Muted' : '🔊 Unmuted');
+      syncMute(); showOSD(vid.muted ? 'Muted' : 'Unmuted', vid.muted ? 'mute' : 'volHigh');
     });
     $('volRange').addEventListener('input', () => { vid.volume = parseFloat($('volRange').value); vid.muted = false; syncMute(); });
-    $('spdSel').addEventListener('change', () => { vid.playbackRate = parseFloat($('spdSel').value); showOSD(`⚡ ${$('spdSel').value}×`); });
-    $('btnLoop').addEventListener('click', () => { S.looping = !S.looping; $('btnLoop').classList.toggle('on', S.looping); showOSD(S.looping ? '🔁 Loop ON' : '➡️ Loop OFF'); });
+    $('spdSel').addEventListener('change', () => { vid.playbackRate = parseFloat($('spdSel').value); showOSD(`${$('spdSel').value}×`, 'speed'); });
+    $('btnLoop').addEventListener('click', () => { S.looping = !S.looping; $('btnLoop').classList.toggle('on', S.looping); showOSD(S.looping ? 'Loop ON' : 'Loop OFF', S.looping ? 'loop' : 'arrow'); });
     $('btnPip').addEventListener('click', togglePip);
-    $('btnAutoplay').addEventListener('click', () => { S.autoplay = !S.autoplay; $('btnAutoplay').classList.toggle('on', S.autoplay); showOSD(S.autoplay ? '⏭ Auto-next ON' : '⏭ Auto-next OFF'); });
+    $('btnAutoplay').addEventListener('click', () => { S.autoplay = !S.autoplay; $('btnAutoplay').classList.toggle('on', S.autoplay); showOSD(S.autoplay ? 'Auto-next ON' : 'Auto-next OFF', 'next'); });
     $('btnInfo').addEventListener('click', () => {
       S.showInfo = !S.showInfo;
       $('tinfo').style.display = S.showInfo ? 'block' : 'none';
@@ -1202,7 +1360,7 @@ $('btnFwd').addEventListener('click', () => {
   if (idx === S.audioIdx) return;
   const t = actualTime();
   S.audioIdx = idx;
-  showOSD(`🎵 Audio: ${S.info?.audio[idx]?.label || 'Track ' + (idx + 1)}`);
+  showOSD(`Audio: ${S.info?.audio[idx]?.label || 'Track ' + (idx + 1)}`, 'music');
   showLoad('Switching audio…');
   if (S.isUrl && !S.isHls) loadUrlStream(t, idx);
   else if (!S.isUrl) {
@@ -1210,33 +1368,171 @@ $('btnFwd').addEventListener('click', () => {
     if (S.showInfo) buildInfo();
   }
 });
+    /* ── SIDEBAR HIDE / SHOW ─────────────────────────────────────────────────── */
+    function setSidebar(show) {
+      $('sidebar').style.display = show ? '' : 'none';
+      $('btnSidebar').classList.toggle('on', !show);
+      try { localStorage.setItem('sidebarHidden', show ? '0' : '1'); } catch { }
+    }
+    function toggleSidebar() { setSidebar($('sidebar').style.display === 'none'); }
+    $('btnSidebar').addEventListener('click', toggleSidebar);
+    try { if (localStorage.getItem('sidebarHidden') === '1') setSidebar(false); } catch { }
+
     $('vwrap').addEventListener('dblclick', toggleFs); $('btnFs').addEventListener('click', toggleFs);
     function toggleFs() { if (!document.fullscreenElement) $('vmain').requestFullscreen?.().catch(() => { }); else document.exitFullscreen?.(); }
 
     /* ── PICTURE-IN-PICTURE ──────────────────────────────────────────────────── */
+    // Chrome/Edge: Document PiP window (video + full status bar: position, remaining, seek).
+    // Other browsers: native PiP (no custom UI) + Media Session timeline where supported.
+    let pipWin = null;
+    const PIP_CSS = `
+      *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#fff;font:12px -apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;user-select:none}
+      .root{position:relative;height:100%}
+      .stage{position:absolute;inset:0;background:#000}
+      .bar{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 8px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,0));opacity:0;transition:opacity .2s}
+      .root:hover .bar,.root.paused .bar{opacity:1}
+      .seek{position:relative;height:14px;cursor:pointer;display:flex;align-items:center}
+      .track{position:relative;width:100%;height:4px;background:rgba(255,255,255,.3);border-radius:2px}
+      .seek:hover .track{height:6px}
+      .buf{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.35);border-radius:2px;width:0}
+      .played{position:absolute;inset:0 auto 0 0;background:#ff6a00;border-radius:2px;width:0}
+      .dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;left:0}
+      .row{display:flex;align-items:center;gap:4px;margin-top:2px}
+      .row .c{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center}
+      button{background:none;border:0;color:#fff;font-size:18px;padding:4px 7px;border-radius:50%;cursor:pointer;display:inline-flex;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+      button:hover{background:rgba(255,255,255,.18)}
+      #pPlay{font-size:22px}
+      .time{font-variant-numeric:tabular-nums;color:rgba(255,255,255,.75);white-space:nowrap;text-shadow:0 1px 2px #000}
+      .time b{color:#fff;font-weight:500}
+      .sp{flex:1}.rem{color:#ffb066;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000;margin-right:6px}
+      input[type=range]{width:56px;height:4px;accent-color:#ff6a00}
+      .ic{display:inline-block;vertical-align:-.125em}`;
+
+    function updatePip() {
+      if (!pipWin) return;
+      const d = pipWin.document, g = id => d.getElementById(id);
+      const t = actualTime(), dur = S.duration;
+      g('pPlay').innerHTML = vid.paused ? ICON.play : ICON.pause;
+      d.querySelector('.root').classList.toggle('paused', vid.paused);
+      g('pMute').innerHTML = vid.muted || vid.volume === 0 ? ICON.mute : vid.volume < .5 ? ICON.volLow : ICON.volHigh;
+      if (S.isLive || !dur) {
+        g('pCur').textContent = S.isLive ? 'LIVE' : fmt(t);
+        g('pTot').textContent = '';
+        g('pRem').textContent = '';
+        g('pPlayed').style.width = S.isLive ? '100%' : '0';
+        return;
+      }
+      g('pCur').textContent = fmt(t);
+      g('pTot').textContent = ' / ' + fmt(dur);
+      g('pRem').textContent = '-' + fmt(Math.max(0, dur - t)) + ' left';
+      g('pPlayed').style.width = Math.min(t / dur, 1) * 100 + '%';
+      if (vid.buffered.length) {
+        const end = vid.buffered.end(vid.buffered.length - 1);
+        g('pBuf').style.width = Math.min((S.isDirect || S.isHls ? end : S.offset + end) / dur, 1) * 100 + '%';
+      }
+    }
+    ['timeupdate', 'progress', 'play', 'pause', 'durationchange', 'loadedmetadata', 'volumechange'].forEach(ev => vid.addEventListener(ev, updatePip));
+
+    async function openDocPip() {
+      const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9;
+      const width = 520, height = Math.round(width * vh / vw);
+      const w = await documentPictureInPicture.requestWindow({ width, height });
+      pipWin = w;
+      const d = w.document;
+      const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
+      const root = d.createElement('div'); root.className = 'root';
+      root.innerHTML = `<div class="stage"></div><div class="bar">
+        <div class="seek" id="pSeek"><div class="track"><div class="buf" id="pBuf"></div><div class="played" id="pPlayed"></div></div></div>
+        <div class="row">
+          <span class="time"><b id="pCur">0:00</b><span id="pTot"></span></span>
+          <span class="c">
+            <button id="pRew" title="-10s">${ICON.rew}</button>
+            <button id="pPlay" title="Play/Pause">${ICON.play}</button>
+            <button id="pFwd" title="+10s">${ICON.fwd}</button>
+          </span>
+          <span class="sp"></span><span class="rem" id="pRem"></span>
+          <button id="pMute" title="Mute">${ICON.volHigh}</button>
+          <input id="pVol" type="range" min="0" max="1" step="0.05">
+        </div></div>`;
+      d.body.append(root);
+      vid.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;background:#000';
+      root.querySelector('.stage').append(vid);
+      d.getElementById('pPlay').onclick = togglePlay;
+      const pv = d.getElementById('pVol'); pv.value = vid.muted ? 0 : vid.volume;
+      pv.oninput = () => { vid.volume = +pv.value; vid.muted = false; $('volRange').value = pv.value; };
+      d.getElementById('pMute').onclick = () => $('btnMute').click();
+      d.getElementById('pRew').onclick = () => $('btnRew').click();
+      d.getElementById('pFwd').onclick = () => $('btnFwd').click();
+      d.getElementById('pSeek').onclick = e => {
+        const r = e.currentTarget.getBoundingClientRect();
+        seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * S.duration);
+      };
+      vid.onclick = togglePlay;
+      d.addEventListener('keydown', e => {
+        if (e.key === ' ' || e.key === 'k') { e.preventDefault(); togglePlay(); }
+        else if (e.key === 'ArrowLeft') $('btnRew').click();
+        else if (e.key === 'ArrowRight') $('btnFwd').click();
+      });
+      w.addEventListener('pagehide', () => {
+        vid.onclick = null; vid.style.cssText = '';
+        $('vwrap').prepend(vid);
+        pipWin = null; S.isPip = false;
+        $('btnPip').classList.remove('on');
+        showOSD('Picture-in-Picture OFF', 'pip');
+      });
+      S.isPip = true; $('btnPip').classList.add('on');
+      updatePip();
+    }
+
+    // Media Session: gives native PiP / OS media controls a timeline + seek where supported
+    if ('mediaSession' in navigator) {
+      const ms = navigator.mediaSession;
+      const safe = (a, f) => { try { ms.setActionHandler(a, f); } catch { } };
+      safe('play', () => vid.play());
+      safe('pause', () => vid.pause());
+      safe('seekbackward', () => $('btnRew').click());
+      safe('seekforward', () => $('btnFwd').click());
+      safe('seekto', d => { if (d.seekTime != null) seekTo(d.seekTime); });
+      let lastMs = 0;
+      vid.addEventListener('timeupdate', () => {
+        const now = Date.now(); if (now - lastMs < 1000) return; lastMs = now;
+        if (!ms.metadata || ms.metadata.title !== S.fileName) {
+          try { ms.metadata = new MediaMetadata({ title: S.fileName || 'Video' }); } catch { }
+        }
+        if (S.isLive || !(S.duration > 0)) return;
+        try { ms.setPositionState({ duration: S.duration, position: Math.min(actualTime(), S.duration), playbackRate: vid.playbackRate || 1 }); } catch { }
+      });
+    }
+
+    /* Native browser PiP: always-on-top, no URL/title chrome, overlay controls (the
+       reference look). For transcoded streams, make the PiP timeline report real
+       position/duration and route seeks through seekTo(). */
+    function pipPatch(on) {
+      if (!on) { delete vid.currentTime; delete vid.duration; return; }
+      if (S.isDirect || S.isHls || S.mse) return;
+      Object.defineProperty(vid, 'currentTime', {
+        configurable: true,
+        get() { return S.isLive || !(S.duration > 0) ? rawCT() : Math.min(actualTime(), S.duration); },
+        set(v) { if (S.duration > 0 && !S.isLive) seekTo(v); else _ctDesc.set.call(vid, v); }
+      });
+      Object.defineProperty(vid, 'duration', {
+        configurable: true,
+        get() { return S.duration > 0 && !S.isLive ? S.duration : NaN; }
+      });
+    }
+    vid.addEventListener('enterpictureinpicture', () => pipPatch(true));
+    vid.addEventListener('leavepictureinpicture', () => pipPatch(false));
+
     async function togglePip() {
-      if (!S.filePath) {
-        showOSD('⚠️ No video loaded');
-        return;
-      }
-      if (!document.pictureInPictureEnabled) {
-        showOSD('⚠️ PiP not supported in this browser');
-        return;
-      }
+      if (!S.filePath && !S.isUrl) { showOSD('No video loaded', 'warn'); return; }
       try {
-        if (document.pictureInPictureElement === vid) {
-          await document.exitPictureInPicture();
-        } else {
-          await vid.requestPictureInPicture();
-        }
+        if (pipWin) { pipWin.close(); return; }
+        if (document.pictureInPictureElement === vid) { await document.exitPictureInPicture(); return; }
+        if (!document.pictureInPictureEnabled) { showOSD('PiP not supported in this browser', 'warn'); return; }
+        await vid.requestPictureInPicture();
       } catch (err) {
-        if (err.name === 'NotAllowedError') {
-          // Video must be playing to enter PiP
-          showOSD('⚠️ Press play first, then try PiP');
-        } else {
-          showOSD('⚠️ PiP failed: ' + err.message);
-          console.warn('[PiP]', err.name, err.message);
-        }
+        if (err.name === 'NotAllowedError') showOSD('Press play first, then try PiP', 'warn');
+        else { showOSD('PiP failed: ' + err.message, 'warn'); console.warn('[PiP]', err.name, err.message); }
       }
     }
 
@@ -1282,10 +1578,11 @@ $('btnFwd').addEventListener('click', () => {
         case ' ': case 'k': e.preventDefault(); togglePlay(); break;
         case 'ArrowLeft': e.preventDefault(); $('btnRew').click(); break;
         case 'ArrowRight': e.preventDefault(); $('btnFwd').click(); break;
-        case 'ArrowUp': e.preventDefault(); vid.volume = Math.min(1, vid.volume + .1); $('volRange').value = vid.volume; showOSD(`🔊 ${Math.round(vid.volume * 100)}%`); break;
-        case 'ArrowDown': e.preventDefault(); vid.volume = Math.max(0, vid.volume - .1); $('volRange').value = vid.volume; showOSD(`🔊 ${Math.round(vid.volume * 100)}%`); break;
+        case 'ArrowUp': e.preventDefault(); vid.volume = Math.min(1, vid.volume + .1); $('volRange').value = vid.volume; showOSD(`${Math.round(vid.volume * 100)}%`, 'volHigh'); break;
+        case 'ArrowDown': e.preventDefault(); vid.volume = Math.max(0, vid.volume - .1); $('volRange').value = vid.volume; showOSD(`${Math.round(vid.volume * 100)}%`, 'volHigh'); break;
         case 'm': case 'M': $('btnMute').click(); break;
         case 'f': case 'F': toggleFs(); break;
+        case 'b': case 'B': toggleSidebar(); break;
         case 'p': case 'P': $('btnPip').click(); break;
         case 'l': case 'L': $('btnLoop').click(); break;
         case 'n': case 'N': $('btnAutoplay').click(); break;
@@ -1316,6 +1613,7 @@ $('urlInput')?.addEventListener('keydown', (e) => {
       }
     });
   </script>
+  <script src="/lib-ui.js?v=4"></script>
 </body>
 
 </html>

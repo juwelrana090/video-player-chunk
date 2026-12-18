@@ -9,8 +9,19 @@ const ffprobeBin = require('@ffprobe-installer/ffprobe').path;
 // @ffmpeg-installer bundles the binary directly — no post-install download.
 // Works with Bun, npm, pnpm, and yarn without any post-install script.
 (function validateBinaries() {
-  const ffmpegPath = ffmpegInstaller.path;
-  const ffprobePath = ffprobeBin;
+  // On Linux the bundled static binaries are old and SEGFAULT (exit 139) on
+  // network inputs (DNS/NSS in static glibc) and some real-world MKVs.
+  // Prefer the system ffmpeg/ffprobe when present; FFMPEG_PATH/FFPROBE_PATH override.
+  const which = (bin) => {
+    try {
+      return require('child_process')
+        .execFileSync(process.platform === 'win32' ? 'where' : 'which', [bin], { encoding: 'utf8' })
+        .split(/\r?\n/)[0].trim() || null;
+    } catch { return null; }
+  };
+  const useSystem = process.platform === 'linux';
+  const ffmpegPath = process.env.FFMPEG_PATH || (useSystem && which('ffmpeg')) || ffmpegInstaller.path;
+  const ffprobePath = process.env.FFPROBE_PATH || (useSystem && which('ffprobe')) || ffprobeBin;
   const missing = [];
 
   if (!ffmpegPath || !fs.existsSync(ffmpegPath))
@@ -19,7 +30,7 @@ const ffprobeBin = require('@ffprobe-installer/ffprobe').path;
     missing.push("ffprobe → run: bun install (or npm install)");
 
   if (missing.length) {
-    console.error("\n❌  Missing binaries:");
+    console.error("\nERROR  Missing binaries:");
     missing.forEach((m) => console.error("    " + m));
     console.error(
       "\n    If already installed, delete node_modules/ and reinstall.\n",
@@ -27,8 +38,8 @@ const ffprobeBin = require('@ffprobe-installer/ffprobe').path;
     process.exit(1);
   }
 
-  console.log(`✅  ffmpeg  → ${ffmpegPath}`);
-  console.log(`✅  ffprobe → ${ffprobePath}`);
+  console.log(`OK  ffmpeg  -> ${ffmpegPath}`);
+  console.log(`OK  ffprobe -> ${ffprobePath}`);
 
   ffmpeg.setFfmpegPath(ffmpegPath);
   ffmpeg.setFfprobePath(ffprobePath);
@@ -66,9 +77,10 @@ const VIDEO_EXTS = new Set([
   '.asf','.divx','.mxf','.f4v','.rm'
 ]);
 
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { setHeaders: (res) => res.setHeader("Cache-Control", "no-cache") }));
 app.use(express.json());
 
+require('./library')(app);
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 /* ── GET /homedir ─────────────────────────────────────────────────────────────
@@ -173,14 +185,14 @@ app.get("/info-url", (req, res) => {
   const url = req.query.url;
   if (!url) return res.status(400).json({ error: "url required" });
 
-  // 15-second timeout — some streams are slow to respond
+  // 45-second timeout — some streams are slow to respond
   let done = false;
   const timer = setTimeout(() => {
     if (!done) {
       done = true;
       res.status(408).json({ error: "Probe timeout" });
     }
-  }, 15000);
+  }, 45000);
 
   ffmpeg.ffprobe(url, (err, meta) => {
     clearTimeout(timer);
@@ -320,7 +332,7 @@ app.get('/stream', (req, res) => {
     .outputOptions(['-movflags', 'frag_keyframe+empty_moov+default_base_moof']);
 
   if (audioIdx >= 0) {
-    cmd.addOption('-map', `0:a:${audioIdx}`)
+    cmd.addOption('-map', `0:a:${audioIdx}?`)
        .audioCodec('aac')
        .addOption('-b:a', '192k')
        .addOption('-ac',  '2')
@@ -381,7 +393,7 @@ app.get("/stream-url", (req, res) => {
 
   if (audioIdx >= 0) {
     cmd
-      .addOption("-map", `0:a:${audioIdx}`)
+      .addOption("-map", `0:a:${audioIdx}?`)
       .audioCodec("aac")
       .addOption("-b:a", "192k")
       .addOption("-ac", "2")
@@ -421,5 +433,5 @@ app.get("/stream-url", (req, res) => {
 }));
 
 app.listen(PORT, () => {
-  console.log(`\n🎬  VLC Local Player  →  http://localhost:${PORT}\n`);
+  console.log(`\nVLC Local Player  ->  http://localhost:${PORT}\n`);
 });

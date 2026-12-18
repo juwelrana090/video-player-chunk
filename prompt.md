@@ -101,7 +101,7 @@ const ffprobeBin = require("@ffprobe-installer/ffprobe").path;
     missing.push("ffprobe → run: bun install (or npm install)");
 
   if (missing.length) {
-    console.error("\n❌  Missing binaries:");
+    console.error("\nMissing binaries:");
     missing.forEach((m) => console.error("    " + m));
     console.error(
       "\n    If already installed, delete node_modules/ and reinstall.\n",
@@ -109,8 +109,8 @@ const ffprobeBin = require("@ffprobe-installer/ffprobe").path;
     process.exit(1);
   }
 
-  console.log(`✅  ffmpeg  → ${ffmpegPath}`);
-  console.log(`✅  ffprobe → ${ffprobePath}`);
+  console.log(`ffmpeg  → ${ffmpegPath}`);
+  console.log(`ffprobe → ${ffprobePath}`);
 
   ffmpeg.setFfmpegPath(ffmpegPath);
   ffmpeg.setFfprobePath(ffprobePath);
@@ -246,27 +246,27 @@ bun install
 
 node index.js
 # → should print:
-# ✅  ffmpeg  → D:\...\node_modules\@ffmpeg-installer\win32-x64-7.1\ffmpeg.exe
-# ✅  ffprobe → D:\...\node_modules\@ffprobe-installer\win32-x64\ffprobe.exe
-# 🎬  VLC Local Player  →  http://localhost:9090
+# ffmpeg  → D:\...\node_modules\@ffmpeg-installer\win32-x64-7.1\ffmpeg.exe
+# ffprobe → D:\...\node_modules\@ffprobe-installer\win32-x64\ffprobe.exe
+# VLC Local Player  →  http://localhost:9090
 ```
 
 ---
 
 ## TEST CHECKLIST
 
-1. ✅ Server starts without ENOENT error
-2. ✅ Startup prints ffmpeg + ffprobe paths
-3. ✅ Standard MP4 (H264) plays — direct mode
-4. ✅ MKV file plays — ffmpeg transcode
-5. ✅ AVI file plays — ffmpeg transcode
-6. ✅ Phone video (HEVC .mp4, odd 1080×1919) plays — dimension fix
-7. ✅ HDR .mkv (10-bit HEVC) plays — pix_fmt fix
-8. ✅ WMV file plays
-9. ✅ FLV file plays
-10. ✅ URL stream (.m3u8) plays
-11. ✅ Thumbnail images load for all formats
-12. ✅ Delete node_modules/ + re-run `bun install` → still works (no post-install needed)
+1. Server starts without ENOENT error
+2. Startup prints ffmpeg + ffprobe paths
+3. Standard MP4 (H264) plays — direct mode
+4. MKV file plays — ffmpeg transcode
+5. AVI file plays — ffmpeg transcode
+6. Phone video (HEVC .mp4, odd 1080×1919) plays — dimension fix
+7. HDR .mkv (10-bit HEVC) plays — pix_fmt fix
+8. WMV file plays
+9. FLV file plays
+10. URL stream (.m3u8) plays
+11. Thumbnail images load for all formats
+12. Delete node_modules/ + re-run `bun install` → still works (no post-install needed)
 
 ```
 
