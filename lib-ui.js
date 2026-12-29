@@ -278,10 +278,17 @@ const Lib = (() => {
     else if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l') { toggle(); e.preventDefault(); }
   }, true);
 
-  function mark(o) { q('btnLibrary').classList.toggle('on', o); q('btnPlayerView').classList.toggle('on', !o); }
+  // The address keeps the chosen view (#library / #player), so a reload stays on it
+  function mark(o) {
+    q('btnLibrary').classList.toggle('on', o); q('btnPlayerView').classList.toggle('on', !o);
+    const hash = o ? '#library' : '#player';
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+  }
   function open() { root.classList.add('open'); mark(true); reload(); }
   function close() { root.classList.remove('open'); mark(false); closeModal(); }
   function toggle() { root.classList.contains('open') ? close() : open(); }
-  open(); // library is the home screen
+  const showFromAddress = () => (location.hash === '#player' ? close() : open()); // library is the default
+  window.addEventListener('hashchange', showFromAddress);
+  showFromAddress();
   return { open, close, toggle, openAdd, playNext };
 })();
