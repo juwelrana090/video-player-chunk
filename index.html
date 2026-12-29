@@ -225,8 +225,17 @@
             >0</span
           >
         </div>
-        <!-- View toggle: list / grid -->
+        <!-- Sort order + view toggle: list / grid -->
         <div class="flex items-center gap-0.5">
+          <select id="sortBy" onchange="setSort(this.value); this.blur()" title="Sort by"
+            class="bg-vlc-srf3 text-white/60 text-[10px] rounded px-1 py-1 outline-none cursor-pointer">
+            <option value="number">Number</option>
+            <option value="name">Name</option>
+            <option value="date">Date</option>
+            <option value="size">Size</option>
+          </select>
+          <button id="btnSortDir" onclick="toggleSortDir()" title="Reverse order"
+            class="px-1.5 py-1 mr-1 rounded text-sm transition-colors text-white/30 hover:text-white hover:bg-white/10">↑</button>
           <button
             id="btnViewList"
             onclick="setView('list')"
@@ -404,6 +413,7 @@
       view:        'list',     // 'list' | 'grid'
       _lastDirs:   [],         // subdirs from last scan
       _lastFiles:  null,       // files from last scan
+      sortBy: 'number', sortDesc: false,
       autoplay:    true,        // auto-advance to next file when video ends
       currentDir:  '',          // currently browsed directory path
       isPip:       false,       // picture-in-picture active
@@ -411,6 +421,9 @@
       streamUrl:   '',          // the URL being streamed
       isLive:      false,       // true = live stream (no duration, no seek)
       isHls:       false,       // true = HLS stream via hls.js
+      pending:     null,        // target time while a (re)load has no picture yet
+      loadId:      0,           // bumps on every new file/URL; stale async work checks it
+      forceTranscode: false,    // direct playback failed, use ffmpeg instead
     };
     const $ = id => document.getElementById(id);
     const vid = $('vid');
@@ -492,7 +505,30 @@
     // CRITICAL: transcode = S.offset + vid.currentTime; direct/HLS/URL-direct = vid.currentTime
     const _ctDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
     const rawCT = () => _ctDesc.get.call(vid);
-    function actualTime() { return S.isDirect || S.isHls ? rawCT() : S.offset + rawCT(); }
+    function actualTime() {
+      if (S.pending !== null) return S.pending;
+      return S.isDirect || S.isHls ? rawCT() : S.offset + rawCT();
+    }
+
+    // Detach the current media completely (no 'error' event, unlike src = "")
+    function resetMedia() {
+      stopMse(); S.mse = false;
+      clearTimeout(recoverTimer); recoverTimer = null;
+      recoverCount = 0; recoverAt = 0;
+      S.pending = null; S.forceTranscode = false;
+      vid.pause(); vid.removeAttribute('src'); vid.load();
+    }
+    function setDirectSrc(url, start) {
+      S.pending = start > 0 ? start : null;
+      vid.src = url;
+      if (start > 0) {
+        const id = S.loadId;
+        vid.addEventListener('loadedmetadata', () => {
+          if (id !== S.loadId || S.pending === null) return;
+          _ctDesc.set.call(vid, S.pending); S.pending = null;
+        }, { once: true });
+      }
+    }
 
     /* ── URL STREAMING HELPERS ───────────────────────────────────────────────── */
 
@@ -623,9 +659,10 @@
         return;
       }
 
-      S.libCtx = null; stopMse(); S.mse = false;
+      S.libCtx = null;
       // Stop any existing local file or URL stream
-      destroyHls();
+      const loadId = ++S.loadId;
+      destroyHls(); resetMedia();
       S.isUrl = true;
       S.streamUrl = url;
       S.isHls = false;
@@ -666,8 +703,10 @@
       }
       try {
         const r = await fetch(`/info-url?url=${encodeURIComponent(url)}`);
-        if (r.ok) {
-          S.info = await r.json();
+        const info = r.ok ? await r.json() : null;
+        if (loadId !== S.loadId) return; // another video was picked meanwhile
+        if (info) {
+          S.info = info;
           S.duration = S.info.format?.duration || 0;
           S.isLive = !isFinite(S.duration) || S.duration < 0.5;
         } else {
@@ -676,6 +715,7 @@
       } catch {
         showOSD("Could not read duration (probe failed) - seeking disabled", 'warn');
       }
+      if (loadId !== S.loadId) return;
 
       const extLabel =
         url.split(".").pop()?.split("?")[0]?.toUpperCase().slice(0, 5) || "URL";
@@ -693,7 +733,7 @@
 
       if (mode === "direct") {
         S.isDirect = true;
-        vid.src = url;
+        setDirectSrc(url, 0);
         vid.play().catch(() => {
           hideLoad();
           showCTP();
@@ -705,7 +745,7 @@
 
     // Load/seek a URL proxy stream through /stream-url
     function loadUrlStream(startTime, audioIdx) {
-      S.offset = startTime; stopMse(); S.mse = false;
+      S.offset = startTime; stopMse(); S.mse = false; S.isDirect = false;
       if (audioIdx !== undefined) S.audioIdx = audioIdx;
       // Probe may have failed (info null) — still request audio track 0 (server maps it optionally)
       const aidx = S.info && !S.info.audio?.length ? -1 : S.audioIdx;
@@ -730,7 +770,8 @@
       const ext = (fileName.split('.').pop() || '').toLowerCase();
       if (ext !== 'mp4' && ext !== 'm4v' && ext !== 'webm') return false;
       const vcodec = info?.video?.[0]?.codec;
-      const goodVideo = vcodec === 'h264' || vcodec === 'hevc' || vcodec === 'vp8' || vcodec === 'vp9';
+      const goodVideo = vcodec === 'h264' || vcodec === 'vp8' || vcodec === 'vp9' ||
+        (vcodec === 'hevc' && !!vid.canPlayType('video/mp4; codecs="hvc1.1.6.L93.B0"'));
       if (!goodVideo) return false;
       // FIX 5: also check audio — DTS, AC3, TrueHD cannot play directly in browsers
       if (!info?.audio?.length) return true; // no audio = fine
@@ -811,7 +852,33 @@
     /* ── renderBrowser: unified dirs + files in #fileList ────────────────────── */
     // Replaces the old separate renderDirs() + renderFiles().
     // Renders: [Parent] > [Folders] > [N videos] > [Files]
+    /* ── sort order: also decides which video auto-next plays ── */
+    const natCmp = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    const noNum = (x) => ({ name: x.name.replace(/^\s*\d+\s*[-._)]*\s*/, '') });
+    const SORTS = {
+      number: natCmp,
+      name: (a, b) => natCmp(noNum(a), noNum(b)) || natCmp(a, b),
+      date: (a, b) => (a.modified || 0) - (b.modified || 0) || natCmp(a, b),
+      size: (a, b) => (a.size || 0) - (b.size || 0) || natCmp(a, b), // folders have no size
+    };
+    const sortList = (list) => {
+      list.sort(SORTS[S.sortBy] || natCmp);
+      return S.sortDesc ? list.reverse() : list;
+    };
+    function showSort() {
+      $('sortBy').value = S.sortBy;
+      $('btnSortDir').textContent = S.sortDesc ? '↓' : '↑';
+    }
+    function applySort() {
+      localStorage.setItem('vlc_sort', JSON.stringify({ by: S.sortBy, desc: S.sortDesc }));
+      showSort();
+      if (S._lastFiles) renderBrowser(S._lastDirs || [], S._lastFiles);
+    }
+    function setSort(by) { S.sortBy = by; applySort(); }
+    function toggleSortDir() { S.sortDesc = !S.sortDesc; applySort(); }
+
     function renderBrowser(dirs, files) {
+      sortList(dirs); sortList(files);
       const el = $('fileList');
       $('fileCount').textContent = files.length;
 
@@ -942,6 +1009,32 @@
     }
 
     /* ── parentDir: compute parent path cross-platform ───────────────────────── */
+    // Last video of a numbered folder finished: go on to the next folder in order
+    async function playNextFolder() {
+      const scan = async (dir) => {
+        const r = await fetch('/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dir }) });
+        return r.ok ? r.json() : null;
+      };
+      const done = S.filePath, cur = S.currentDir, parent = parentDir(cur);
+      const numbered = (n) => /^\s*\d{1,3}\s*[-._)]/.test(n);
+      if (!parent || !numbered(cur.split(/[\\/]/).filter(Boolean).pop() || '')) return;
+      try {
+        const dirs = sortList((await scan(parent))?.dirs || []);
+        const at = dirs.findIndex((d) => d.path === cur);
+        if (at === -1) return;
+        for (const d of dirs.slice(at + 1).filter((d) => numbered(d.name))) {
+          const next = sortList((await scan(d.path))?.files || [])[0];
+          if (!next) continue;
+          if (S.filePath !== done) return; // something else was picked meanwhile
+          $('pathInput').value = d.path;
+          await scanFolder(d.path);
+          showOSD('Next: ' + d.name);
+          playFile(next.path, next.name);
+          return;
+        }
+      } catch (err) { showOSD('Could not open the next folder', 'warn'); }
+    }
+
     function parentDir(p) {
       const isWin = p.includes('\\') || /^[A-Za-z]:/.test(p);
       const sep = isWin ? '\\' : '/';
@@ -981,7 +1074,9 @@
     async function playFile(filePath, fileName) {
       S.libCtx = null;
       // Stop any URL stream / HLS before playing a local file
-      destroyHls();
+      const loadId = ++S.loadId;
+      destroyHls(); resetMedia();
+      S.info = null; S.duration = 0;
       S.isUrl = false; S.streamUrl = ''; S.isLive = false;
       $('liveBadge').style.display = 'none';
       const st = $('urlStatus'); if (st) st.textContent = '';
@@ -994,10 +1089,12 @@
       try {
         const r = await fetch(`/info?path=${encodeURIComponent(filePath)}`);
         if (!r.ok) throw new Error('Info error ' + r.status);
-        S.info = await r.json(); S.duration = S.info.format.duration || 0;
+        const info = await r.json();
+        if (loadId !== S.loadId) return; // another video was picked meanwhile
+        S.info = info; S.duration = info.format.duration || 0;
         $('timeTot').textContent = fmt(S.duration); buildAudSel(S.info.audio);
         showLoad('Buffering…'); loadStream(0, 0);
-      } catch (err) { hideLoad(); $('vph').style.display = 'flex'; showOSD('' + err.message, 'error'); }
+      } catch (err) { if (loadId !== S.loadId) return; hideLoad(); $('vph').style.display = 'flex'; showOSD('' + err.message, 'error'); }
     }
 
     function buildAudSel(tracks) {
@@ -1018,6 +1115,8 @@
        position and duration, so native/Picture-in-Picture controls show the proper
        timeline (e.g. 9:14 / 3:30:25) and seeking works. Falls back to plain src. */
     let mseState = null;
+    const BUFFER_AHEAD = 30;   // s — must fit in the SourceBuffer quota (~150 MB)
+    const BUFFER_BEHIND = 15;  // s — kept for instant rewind
     function stopMse() {
       if (!mseState) return;
       mseState.cancel = true;
@@ -1027,19 +1126,41 @@
     }
     function setTranscodeSrc(url, start) {
       stopMse();
-      S.mse = false;
+      S.mse = false; S.pending = null;
       if (!window.MediaSource || !(S.duration > 0) || S.isLive) { S.offset = start; vid.src = url; return; }
-      S.mse = true; S.offset = 0;
-      const st = mseState = { cancel: false, ready: false, ctrl: new AbortController(), start };
+      S.mse = true; S.offset = 0; S.pending = start;
+      const st = mseState = { cancel: false, ready: false, ctrl: new AbortController(), start, lastData: Date.now() };
       const ms = new MediaSource();
       st.objUrl = URL.createObjectURL(ms);
       vid.src = st.objUrl;
       const sleep = (ms_) => new Promise((r) => setTimeout(r, ms_));
-      const fallback = () => { if (st.cancel) return; stopMse(); S.mse = false; S.offset = start; vid.src = url; };
+      // Only for codecs MSE cannot take; network trouble goes to recover()
+      const fallback = () => { if (st.cancel) return; stopMse(); S.mse = false; S.pending = null; S.offset = start; vid.src = url; };
       ms.addEventListener('sourceopen', async () => {
         if (st.cancel || st.opened) return; st.opened = true;
         let sb, reader;
         const idle = () => new Promise((r) => { if (!sb.updating) r(); else sb.addEventListener('updateend', r, { once: true }); });
+        // Drop already-played data, keeping `keep` seconds behind the playhead
+        const trim = async (keep) => {
+          await idle();
+          if (st.cancel || !sb.buffered.length) return;
+          const from = sb.buffered.start(0), to = rawCT() - keep;
+          if (to - from > 1) { sb.remove(from, to); await idle(); }
+        };
+        // A chunk is never skipped: a gap in the bytes kills the decoder for good
+        const append = async (chunk) => {
+          while (!st.cancel) {
+            await idle();
+            if (st.cancel) return;
+            try { sb.appendBuffer(chunk); await idle(); return; }
+            catch (e) {
+              if (e.name !== 'QuotaExceededError') throw e;
+              await trim(5);
+              await sleep(500);
+            }
+          }
+        };
+        const bufferedAhead = () => sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) - rawCT() : 0;
         try {
           const resp = await fetch(url, { signal: st.ctrl.signal });
           if (!resp.ok || !resp.body) throw new Error('stream ' + resp.status);
@@ -1050,69 +1171,116 @@
           let ai = -1;
           while (!done && (ai = find(head, 'avcC')) < 0 && head.length < (4 << 20)) {
             const r = await reader.read(); if (r.done) { done = true; break; }
+            st.lastData = Date.now();
             const n = new Uint8Array(head.length + r.value.length); n.set(head); n.set(r.value, head.length); head = n;
           }
-          if (ai < 0) throw new Error('no avc config');
+          if (ai < 0) throw new Error('no video data');
           const hex = (b) => b.toString(16).padStart(2, '0');
           const vc = 'avc1.' + hex(head[ai + 5]) + hex(head[ai + 6]) + hex(head[ai + 7]);
           const hasAudio = find(head, 'mp4a') >= 0;
           const mime = `video/mp4; codecs="${vc}${hasAudio ? ',mp4a.40.2' : ''}"`;
-          if (!MediaSource.isTypeSupported(mime)) throw new Error('unsupported ' + mime);
+          if (!MediaSource.isTypeSupported(mime)) { fallback(); return; }
           sb = ms.addSourceBuffer(mime);
           sb.mode = 'segments';
           sb.timestampOffset = start;
           try { ms.duration = S.duration; } catch { }
-          const append = async (chunk) => {
-            for (let tries = 0; tries < 4; tries++) {
-              if (st.cancel) return;
-              await idle();
-              try { sb.appendBuffer(chunk); await idle(); return; }
-              catch (e) {
-                if (e.name !== 'QuotaExceededError') throw e;
-                const ct = rawCT(); if (sb.buffered.length) { try { sb.remove(0, Math.max(0, ct - 10)); } catch { } await idle(); }
-                await sleep(500);
-              }
-            }
-          };
           await append(head);
+          if (st.cancel) return;
           if (start > 0) _ctDesc.set.call(vid, start);
+          S.pending = null;
           st.ready = true;
           while (!st.cancel) {
-            // back-pressure: keep ~90 s buffered ahead, trim what was played
-            while (!st.cancel && sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - rawCT() > 90) await sleep(700);
+            // back-pressure: stop reading while enough is buffered ahead
+            while (!st.cancel && bufferedAhead() > BUFFER_AHEAD) { st.lastData = Date.now(); await sleep(500); }
             if (st.cancel) return;
-            if (sb.buffered.length && rawCT() - sb.buffered.start(0) > 60) { await idle(); try { sb.remove(sb.buffered.start(0), rawCT() - 30); } catch { } }
+            if (sb.buffered.length && rawCT() - sb.buffered.start(0) > BUFFER_BEHIND * 2) await trim(BUFFER_BEHIND);
             const r = await reader.read();
             if (r.done) break;
+            st.lastData = Date.now();
             await append(r.value);
           }
-          if (!st.cancel) { await idle(); if (ms.readyState === 'open') ms.endOfStream(); }
+          if (st.cancel) return;
+          await idle();
+          // A header with no frames is a failed read, not the end of the video
+          if (!sb.buffered.length && S.duration - start > 2) { S.pending = start; recover('empty stream'); return; }
+          if (ms.readyState === 'open') ms.endOfStream();
         } catch (e) {
           if (st.cancel || e.name === 'AbortError') return;
-          console.warn('[mse] falling back:', e.message);
-          if (!st.ready) fallback();
+          console.warn('[mse]', e.message);
+          recover(e.message);
         }
       });
     }
     // Native seeks (e.g. from the browser's PiP window) outside the buffered range -> restart stream there
     vid.addEventListener('seeking', () => {
       if (!S.mse || !mseState || !mseState.ready) return;
-      const t = rawCT(), b = vid.buffered; let inside = !b.length || Math.abs(t - mseState.start) < 1.5;
-      for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i) + 0.05) inside = true;
-      if (!inside && S.duration > 0) seekTo(t);
+      const t = rawCT();
+      if (Math.abs(t - mseState.start) >= 1.5 && !isBuffered(t)) seekTo(t);
     });
+    function isBuffered(t) {
+      const b = vid.buffered;
+      for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i) + 0.05) return true;
+      return false;
+    }
+
+    /* ── AUTO-RECOVERY ──────────────────────────────────────────────────────
+       Restart from the current position after an error, a dropped stream or a
+       stall. Gives up after 5 tries that make no progress. */
+    let recoverTimer = null, recoverCount = 0, recoverAt = 0;
+    function recover(reason) {
+      if (recoverTimer || (!S.filePath && !S.isUrl) || S.isHls) return;
+      const t = S.isLive ? 0 : actualTime();
+      if (Math.abs(t - recoverAt) > 10) recoverCount = 0;
+      recoverAt = t;
+      if (++recoverCount > 5) {
+        stopMse(); S.mse = false; S.pending = t; vid.pause(); hideLoad();
+        showOSD('Cannot play past this point — try seeking forward', 'error', 6000);
+        return;
+      }
+      console.warn('[recover]', recoverCount, reason, 'at', t.toFixed(1));
+      showLoad('Reconnecting…');
+      const id = S.loadId;
+      recoverTimer = setTimeout(() => {
+        recoverTimer = null;
+        if (id === S.loadId) restartAt(t);
+      }, 1000 * recoverCount);
+    }
+    function restartAt(t) {
+      clearTimeout(recoverTimer); recoverTimer = null;
+      if (!S.isUrl) return loadStream(t);
+      if (!S.isDirect) return loadUrlStream(t);
+      setDirectSrc(S.streamUrl, t);
+      vid.play().catch(e => console.warn('[recover]', e.message));
+    }
+
+    /* Stall watchdog: playing, but neither the picture nor the buffer moves */
+    let lastPos = -1, lastEnd = -1, stuckSecs = 0;
+    setInterval(() => {
+      const pos = rawCT(), b = vid.buffered, end = b.length ? b.end(b.length - 1) : 0;
+      const idle = vid.paused || vid.ended || (!S.filePath && !S.isUrl) || S.isHls || recoverTimer;
+      const moved = pos !== lastPos || end !== lastEnd || (mseState && Date.now() - mseState.lastData < 1500);
+      lastPos = pos; lastEnd = end;
+      if (idle) { stuckSecs = 0; return; }
+      // small hole just ahead of the playhead: hop over it
+      if (vid.readyState < 3 && !vid.seeking) {
+        for (let i = 0; i < b.length; i++) {
+          if (b.start(i) > pos && b.start(i) - pos < 1.5) { _ctDesc.set.call(vid, b.start(i) + 0.05); return; }
+        }
+      }
+      stuckSecs = moved ? 0 : stuckSecs + 1;
+      if (stuckSecs >= 30) { stuckSecs = 0; recover('stalled'); }
+    }, 1000);
 
     function loadStream(startTime, audioIdx) {
       S.offset = startTime; if (audioIdx !== undefined) S.audioIdx = audioIdx;
       stopMse(); S.mse = false;
       const aidx = (S.info?.audio?.length > 0) ? S.audioIdx : -1;
       // FIX 5: canDirect now checks audio codec too
-      S.isDirect = canDirect(S.fileName, S.info, S.audioIdx);
+      S.isDirect = !S.forceTranscode && canDirect(S.fileName, S.info, S.audioIdx);
       const vol = vid.volume || parseFloat($('volRange').value) || 1, muted = vid.muted;
       if (S.isDirect) {
-        vid.src = `/stream?path=${encodeURIComponent(S.filePath)}&direct=1`;
+        setDirectSrc(`/stream?path=${encodeURIComponent(S.filePath)}&direct=1`, startTime);
         vid.volume = vol; vid.muted = muted;
-        if (startTime > 0) vid.addEventListener('loadedmetadata', function f() { vid.currentTime = startTime; vid.removeEventListener('loadedmetadata', f); });
       } else {
         setTranscodeSrc(`/stream?path=${encodeURIComponent(S.filePath)}&audio=${aidx}&start=${startTime.toFixed(3)}`, startTime);
         vid.volume = vol; vid.muted = muted;
@@ -1127,10 +1295,8 @@
     function stopAll() {
       if (document.pictureInPictureElement === vid)
         document.exitPictureInPicture().catch(() => {});
-      destroyHls();
-      stopMse(); S.mse = false;
-      vid.pause();
-      vid.src = "";
+      ++S.loadId;
+      destroyHls(); resetMedia();
       S.filePath = null;
       S.fileName = null;
       S.info = null;
@@ -1167,7 +1333,19 @@
     vid.addEventListener('playing', () => { hideLoad(); hideCTP(); $('btnPlay').innerHTML = ICON.pause; });
     vid.addEventListener('pause', () => $('btnPlay').innerHTML = ICON.play);
     vid.addEventListener('volumechange', syncMute);
-    vid.addEventListener('error', () => { hideLoad(); if (S.filePath || S.isUrl) showOSD('Stream error — check console', 'warn'); });
+    vid.addEventListener('error', () => {
+      if ((!S.filePath && !S.isUrl) || !vid.getAttribute('src')) return;
+      console.warn('[video]', vid.error?.message);
+      if (S.isHls) { hideLoad(); showOSD('Stream error — check console', 'warn'); return; }
+      // The browser cannot decode this file/URL directly: convert it instead
+      if (S.isDirect && [3, 4].includes(vid.error?.code)) {
+        const t = actualTime();
+        S.forceTranscode = true; S.isDirect = false;
+        if (S.isUrl) loadUrlStream(t); else loadStream(t);
+        return;
+      }
+      recover('video error');
+    });
     vid.addEventListener('durationchange', () => {
   if (
     (S.isDirect || S.isHls) &&
@@ -1193,15 +1371,9 @@
   const t = actualTime(),
     nearEnd = S.duration - t < 2;
 
-  // Premature end on transcoded local stream — reload from current position
-  if (!nearEnd && S.filePath && !S.isDirect) {
-    loadStream(t);
-    return;
-  }
-
-  // Premature end on proxy URL stream — reload from current position
-  if (!nearEnd && S.isUrl && !S.isDirect && !S.isHls) {
-    loadUrlStream(t);
+  // Premature end of a transcoded stream — resume from the current position
+  if (!nearEnd && S.duration > 0 && !S.isLive && !S.isDirect && !S.isHls) {
+    recover('stream ended early');
     return;
   }
 
@@ -1224,6 +1396,7 @@
 
   // Auto-next: local files only (URLs have no playlist)
   if (!S.isUrl && !S.libCtx && S.autoplay && S._lastFiles?.length > 0 && S.filePath) {
+    if (S._lastFiles.at(-1).path === S.filePath) { playNextFolder(); return; }
     const idx = S._lastFiles.findIndex((f) => f.path === S.filePath);
     if (idx !== -1 && idx + 1 < S._lastFiles.length) {
       const next = S._lastFiles[idx + 1];
@@ -1265,23 +1438,25 @@
     });
     sbar.addEventListener('mouseleave', () => $('stip').style.opacity = '0');
     // Seek to an absolute time (seconds) in any playback mode
-    function seekTo(t) {
+    function seekTo(t, icon = 'fwd') {
       if (!S.filePath && !S.isUrl) return;
       if (S.isLive || !S.duration) {
         if (S.isLive) showOSD("Cannot seek live stream", 'warn');
         return;
       }
       t = Math.max(0, Math.min(S.duration, t));
+      recoverCount = 0;
+      const buffered = S.mse && mseState?.ready && isBuffered(t) && isBuffered(Math.min(t + 0.5, S.duration - 0.1));
       if (S.isDirect || S.isHls) {
-        vid.currentTime = t;
-      } else if (S.isUrl) {
-        showLoad("Seeking…");
-        loadUrlStream(t);
+        if (S.pending !== null) S.pending = t; else vid.currentTime = t;
+      } else if (buffered) {
+        clearTimeout(recoverTimer); recoverTimer = null;
+        _ctDesc.set.call(vid, t); // already downloaded: jump instantly
       } else {
         showLoad("Seeking…");
-        loadStream(t);
+        restartAt(t);
       }
-      showOSD(fmt(t), 'fwd');
+      showOSD(fmt(t), icon);
     }
     sbar.addEventListener('click', e => {
       const r = sbar.getBoundingClientRect(),
@@ -1300,52 +1475,14 @@
       } else { vid.pause(); flash(false); }
     }
     $('btnStop').addEventListener('click', stopAll);
-    $('btnRew').addEventListener('click', () => {
-  if (!S.filePath && !S.isUrl) return;
-  if (S.isLive) {
-    showOSD("Cannot seek live stream", 'warn');
-    return;
-  }
-  const t = Math.max(0, actualTime() - 10);
-  if (S.isDirect || S.isHls) {
-    vid.currentTime = t;
-    showOSD(`${fmt(t)}`, 'rew');
-  } else if (S.isUrl) {
-    showLoad("Seeking…");
-    loadUrlStream(t);
-    showOSD(`${fmt(t)}`, 'rew');
-  } else {
-    showLoad("Seeking…");
-    loadStream(t);
-    showOSD(`${fmt(t)}`, 'rew');
-  }
-});
-$('btnFwd').addEventListener('click', () => {
-  if (!S.filePath && !S.isUrl) return;
-  if (S.isLive) {
-    showOSD("Cannot seek live stream", 'warn');
-    return;
-  }
-  const t = Math.min(S.duration || 999999, actualTime() + 10);
-  if (S.isDirect || S.isHls) {
-    vid.currentTime = t;
-    showOSD(`${fmt(t)}`, 'fwd');
-  } else if (S.isUrl) {
-    showLoad("Seeking…");
-    loadUrlStream(t);
-    showOSD(`${fmt(t)}`, 'fwd');
-  } else {
-    showLoad("Seeking…");
-    loadStream(t);
-    showOSD(`${fmt(t)}`, 'fwd');
-  }
-});
+    $('btnRew').addEventListener('click', () => seekTo(actualTime() - 10, 'rew'));
+    $('btnFwd').addEventListener('click', () => seekTo(actualTime() + 10, 'fwd'));
     $('btnMute').addEventListener('click', () => {
       vid.muted = !vid.muted; if (!vid.muted && vid.volume === 0) { vid.volume = 0.8; $('volRange').value = 0.8; }
       syncMute(); showOSD(vid.muted ? 'Muted' : 'Unmuted', vid.muted ? 'mute' : 'volHigh');
     });
     $('volRange').addEventListener('input', () => { vid.volume = parseFloat($('volRange').value); vid.muted = false; syncMute(); });
-    $('spdSel').addEventListener('change', () => { vid.playbackRate = parseFloat($('spdSel').value); showOSD(`${$('spdSel').value}×`, 'speed'); });
+    $('spdSel').addEventListener('change', () => { vid.defaultPlaybackRate = vid.playbackRate = parseFloat($('spdSel').value); showOSD(`${$('spdSel').value}×`, 'speed'); });
     $('btnLoop').addEventListener('click', () => { S.looping = !S.looping; $('btnLoop').classList.toggle('on', S.looping); showOSD(S.looping ? 'Loop ON' : 'Loop OFF', S.looping ? 'loop' : 'arrow'); });
     $('btnPip').addEventListener('click', togglePip);
     $('btnAutoplay').addEventListener('click', () => { S.autoplay = !S.autoplay; $('btnAutoplay').classList.toggle('on', S.autoplay); showOSD(S.autoplay ? 'Auto-next ON' : 'Auto-next OFF', 'next'); });
@@ -1601,6 +1738,8 @@ $('urlInput')?.addEventListener('keydown', (e) => {
   }
 });
     S.recentDirs = JSON.parse(localStorage.getItem('vlc_recent') || '[]');
+    try { const o = JSON.parse(localStorage.getItem('vlc_sort') || '{}'); S.sortBy = o.by || 'number'; S.sortDesc = !!o.desc; } catch { }
+    showSort();
     renderRecent();
     // FIX 8: load real home path, then auto-scan last used folder
     loadHomePath().then(() => {

@@ -5,6 +5,9 @@ const ffmpeg     = require('fluent-ffmpeg');
 const ffmpegInstaller = require('@ffmpeg-installer/ffmpeg');
 const ffprobeBin = require('@ffprobe-installer/ffprobe').path;
 
+// ffmpeg input options that resume a dropped HTTP source (filled in at startup)
+const RECONNECT = [];
+
 // ── Startup validation ─────────────────────────────────────────────────────
 // @ffmpeg-installer bundles the binary directly — no post-install download.
 // Works with Bun, npm, pnpm, and yarn without any post-install script.
@@ -43,30 +46,19 @@ const ffprobeBin = require('@ffprobe-installer/ffprobe').path;
 
   ffmpeg.setFfmpegPath(ffmpegPath);
   ffmpeg.setFfprobePath(ffprobePath);
+
+  // Old bundled builds (Windows/macOS) lack some reconnect options and would
+  // abort with "Option not found", so only pass the ones this binary knows.
+  let httpHelp = '';
+  try {
+    httpHelp = require('child_process').execFileSync(
+      ffmpegPath, ['-hide_banner', '-h', 'protocol=http'], { encoding: 'utf8' });
+  } catch {}
+  for (const [name, value] of [['reconnect', '1'], ['reconnect_streamed', '1'],
+                               ['reconnect_on_network_error', '1'], ['reconnect_delay_max', '5']]) {
+    if (new RegExp(`-${name}\\s`).test(httpHelp)) RECONNECT.push(`-${name}`, value);
+  }
 })();
-
-const { Transform } = require('stream');
-
-const CHUNK_SIZE = 10 ** 6; // 1 MB — fixed chunk size (matches original chunking logic)
-
-function make1MBChunker() {
-  const CHUNK = CHUNK_SIZE; // use shared constant
-  let buf = Buffer.alloc(0);
-  return new Transform({
-    transform(data, _, cb) {
-      buf = Buffer.concat([buf, data]);
-      while (buf.length >= CHUNK) {
-        this.push(buf.subarray(0, CHUNK));
-        buf = buf.subarray(CHUNK);
-      }
-      cb();
-    },
-    flush(cb) {
-      if (buf.length > 0) this.push(buf);
-      cb();
-    }
-  });
-}
 
 const app  = express();
 const PORT = process.env.PORT || 9090;
@@ -112,13 +104,14 @@ app.post('/scan', (req, res) => {
       .map((f) => {
         try {
           const full = path.join(dir, f);
-          return fs.statSync(full).isDirectory() ? { name: f, path: full } : null;
+          const st = fs.statSync(full);
+          return st.isDirectory() ? { name: f, path: full, modified: st.mtime.getTime() } : null;
         } catch {
           return null;
         }
       })
       .filter(Boolean)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
     const files = allEntries
       .filter(
@@ -129,7 +122,7 @@ app.post('/scan', (req, res) => {
         const st = fs.statSync(full);
         return { name: f, path: full, size: st.size, modified: st.mtime.getTime() };
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
     res.json({ dir, count: files.length, files, dirs });
   } catch (err) {
@@ -283,44 +276,37 @@ app.get('/stream', (req, res) => {
 
   // ── DIRECT SERVE: Range headers, zero CPU, native seek ───────────────────
   if (direct) {
-    const stat     = fs.statSync(fp);
-    const fileSize = stat.size;
-    const range    = req.headers.range;
-    const mime     = path.extname(fp).toLowerCase() === '.webm' ? 'video/webm' : 'video/mp4';
-
-    if (range) {
-      const start = parseInt(range.replace(/bytes=/, '').split('-')[0], 10); // ← fixed parse
-      const end = Math.min(start + CHUNK_SIZE, fileSize - 1); // ← CHUNK_SIZE cap
-      res.writeHead(206, {
-        'Content-Range':  `bytes ${start}-${end}/${fileSize}`,
-        'Accept-Ranges':  'bytes',
-        'Content-Length': end - start + 1,
-        'Content-Type':   mime,
-      });
-      fs.createReadStream(fp, { start, end }).pipe(res);
-    } else {
-      res.writeHead(200, {
-        'Content-Length': fileSize,
-        'Content-Type':   mime,
-        'Accept-Ranges':  'bytes',
-      });
-      fs.createReadStream(fp).pipe(res);
-    }
+    res.type(path.extname(fp).toLowerCase() === '.webm' ? 'video/webm' : 'video/mp4');
+    res.sendFile(path.resolve(fp), { dotfiles: 'allow' }, (err) => {
+      if (!err) return;
+      if (!res.headersSent) res.status(err.status || 500).end();
+    });
     return;
   }
 
   // ── FFMPEG TRANSCODE: all formats + audio track switching ─────────────────
+  transcode(res, fp, { audioIdx, startSec, tag: '' });
+});
+
+/* ── ffmpeg → fragmented MP4 → HTTP response (local files and URLs) ───────── */
+function transcode(res, input, { audioIdx, startSec, tag }) {
   const sid = ++streamSeq;
   res.setHeader('Content-Type', 'video/mp4');
-  res.setHeader('Transfer-Encoding', 'chunked');
   res.setHeader('Cache-Control', 'no-cache');
 
-  const cmd = ffmpeg(fp)
+  const cmd = ffmpeg(input);
+  if (/^https?:/i.test(input) && RECONNECT.length) cmd.inputOptions(RECONNECT);
+  cmd
     .setStartTime(startSec)
     .addOption('-map', '0:V:0')
     .videoCodec('libx264')
     .addOption('-preset', 'ultrafast')
     .addOption('-tune', 'zerolatency')
+    // Cap the bitrate so the browser's SourceBuffer can hold the read-ahead
+    .addOption('-maxrate', '12M')
+    .addOption('-bufsize', '24M')
+    // A keyframe (= one MP4 fragment) every 2 s: fast start, safe buffer trimming
+    .addOption('-force_key_frames', 'expr:gte(t,n_forced*2)')
     // Fix odd-dimension videos (phone recordings, screen caps, many MKVs)
     // libx264 requires width/height divisible by 2 — this rounds down silently
     .addOption('-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2')
@@ -342,89 +328,38 @@ app.get('/stream', (req, res) => {
   }
 
   cmd.format('mp4')
-    .on('start', cl => console.log(`[#${sid}] ${cl.slice(0, 250)}`))
+    .on('start', cl => console.log(`[${tag}#${sid}] ${cl.slice(0, 250)}`))
     .on('error', (err, _o, stderr) => {            // FIX 14: log stderr
-      if (err.message?.includes('SIGKILL')) return;
-      console.error(`[#${sid}] Error: ${err.message}`);
-      if (stderr) console.error(`[#${sid}] stderr:\n${stderr.slice(-500)}`);
-      if (!res.headersSent) res.status(500).end(); else res.end();
       activeStreams.delete(sid);
+      if (/SIGKILL|Output stream closed/.test(err.message || '')) return;
+      console.error(`[${tag}#${sid}] Error: ${err.message}`);
+      if (stderr) console.error(`[${tag}#${sid}] stderr:\n${stderr.slice(-500)}`);
+      // Break the connection (not a clean end) so the player knows to retry
+      if (!res.headersSent) res.status(500).end(); else res.destroy();
     })
     .on('end', () => activeStreams.delete(sid));
 
-  const chunker = make1MBChunker();
   activeStreams.set(sid, cmd);
-  req.on('close', () => {
+  res.on('close', () => {
     try { cmd.kill('SIGKILL'); } catch {}
-    chunker.destroy();
     activeStreams.delete(sid);
   });
-  cmd.pipe(chunker).pipe(res);
-});
+  cmd.pipe(res, { end: true });
+}
 
 /* ── GET /stream-url?url=...&audio=0&start=0 ─────────────────────────────
    Proxy any online URL through ffmpeg → fragmented MP4 → browser.
    Supports: HTTP/S video files, HLS, DASH, RTMP, RTSP, and anything ffmpeg
    can read. Zero local-file access — URL is fetched by ffmpeg on the server.
 */
-app.get("/stream-url", (req, res) => {
+app.get('/stream-url', (req, res) => {
   const url = req.query.url;
-  const audioIdx = Math.max(-1, parseInt(req.query.audio ?? "0", 10));
-  const startSec = Math.max(0, parseFloat(req.query.start ?? "0"));
+  const audioIdx = Math.max(-1, parseInt(req.query.audio ?? '0', 10));
+  const startSec = Math.max(0, parseFloat(req.query.start ?? '0'));
 
   if (!url) return res.status(400).end();
 
-  const sid = ++streamSeq;
-  res.setHeader("Content-Type", "video/mp4");
-  res.setHeader("Transfer-Encoding", "chunked");
-  res.setHeader("Cache-Control", "no-cache");
-
-  const cmd = ffmpeg(url)
-    .setStartTime(startSec)
-    .addOption("-map", "0:V:0")
-    .videoCodec("libx264")
-    .addOption("-preset", "ultrafast")
-    .addOption("-tune", "zerolatency")
-    .addOption("-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2")
-    .addOption("-pix_fmt", "yuv420p")
-    .addOption("-avoid_negative_ts", "make_zero")
-    .addOption("-max_interleave_delta", "0")
-    .outputOptions(["-movflags", "frag_keyframe+empty_moov+default_base_moof"]);
-
-  if (audioIdx >= 0) {
-    cmd
-      .addOption("-map", `0:a:${audioIdx}?`)
-      .audioCodec("aac")
-      .addOption("-b:a", "192k")
-      .addOption("-ac", "2")
-      .addOption("-ar", "48000");
-  } else {
-    cmd.addOption("-an");
-  }
-
-  cmd
-    .format("mp4")
-    .on("start", (cl) => console.log(`[url #${sid}] ${cl.slice(0, 250)}`))
-    .on("error", (err, _o, stderr) => {
-      if (err.message?.includes("SIGKILL")) return;
-      console.error(`[url #${sid}] Error: ${err.message}`);
-      if (stderr) console.error(`[url #${sid}] stderr:\n${stderr.slice(-500)}`);
-      if (!res.headersSent) res.status(500).end();
-      else res.end();
-      activeStreams.delete(sid);
-    })
-    .on("end", () => activeStreams.delete(sid));
-
-  const chunker = make1MBChunker();
-  activeStreams.set(sid, cmd);
-  req.on("close", () => {
-    try {
-      cmd.kill("SIGKILL");
-    } catch {}
-    chunker.destroy();
-    activeStreams.delete(sid);
-  });
-  cmd.pipe(chunker).pipe(res);
+  transcode(res, url, { audioIdx, startSec, tag: 'url ' });
 });
 
 ['SIGINT', 'SIGTERM'].forEach(s => process.on(s, () => {

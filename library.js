@@ -150,14 +150,19 @@ const epName = (f) => path.parse(f).name;
 // Does a folder (recursively, 2 levels) hold video files?
 const deepVideos = (d, depth = 2) => videosIn(d).length || (depth > 0 && subdirs(d).some((s) => deepVideos(s, depth - 1)));
 
+// Folders holding videos below `d`, at any wrapper depth
+const videoDirs = (d, depth = 3) => subdirs(d).flatMap((s) => [...(videosIn(s).length ? [s] : []), ...(depth > 1 ? videoDirs(s, depth - 1) : [])]);
+// "1 - Intro", "02. Basics", "3_Setup"…: sections of one course
+const NUMBERED = /^\s*\d{1,3}\s*[-._)]/;
+
 function localSeries(dir) {
   const seasons = [];
   const direct = videosIn(dir);
-  const subs = subdirs(dir).filter((s) => deepVideos(s));
-  for (const s of subs) {
-    const files = videosIn(s); if (!files.length) continue;
-    seasons.push({ name: path.basename(s), episodes: files.map((f) => ({ name: epName(f), path: f })) });
-  }
+  const dirs = videoDirs(dir);
+  // Name a season by its folder; drop a lone wrapper folder from the path
+  const rel = dirs.map((s) => path.relative(dir, s).split(path.sep));
+  while (rel.length && rel.every((p) => p.length > 1 && p[0] === rel[0][0])) rel.forEach((p) => p.shift());
+  dirs.forEach((s, i) => seasons.push({ name: rel[i].join(' / '), episodes: videosIn(s).map((f) => ({ name: epName(f), path: f })) }));
   if (direct.length) {
     // group by SxxExx season number if present
     const groups = new Map();
@@ -171,6 +176,10 @@ const looksLikeSeries = (dir) => {
   const subs = subdirs(dir);
   if (subs.some((s) => SEASON_DIR.test(path.basename(s)) && deepVideos(s))) return true;
   const v = videosIn(dir);
+  const sections = subs.filter((s) => deepVideos(s));
+  if (sections.length > 1 && sections.filter((s) => NUMBERED.test(path.basename(s))).length > sections.length / 2) return true;
+  // A lone wrapper folder around the real course
+  if (!v.length && sections.length === 1 && looksLikeSeries(sections[0])) return true;
   return v.length > 1 && v.filter((f) => EP_RE.test(path.basename(f))).length >= Math.min(2, v.length);
 };
 
@@ -195,6 +204,12 @@ function scanLocal(root, type) {
   return items;
 }
 
+// Re-adding a course replaces the per-folder entries an earlier scan made for it
+function dropCovered(db, item) {
+  if (item.source !== 'local' || item.type !== 'series') return;
+  db.items = db.items.filter((x) => x.id === item.id || x.source !== 'local' || !String(x.path || x.sourcePath).startsWith(item.sourcePath + path.sep));
+}
+
 module.exports = function mount(app) {
   app.get('/api/library', (req, res) => res.json(load()));
 
@@ -215,7 +230,7 @@ module.exports = function mount(app) {
     const found = scanLocal(dir, req.body?.type === 'movie' || req.body?.type === 'series' ? req.body.type : 'auto');
     if (!found.length) return res.status(422).json({ error: 'No video files found in this folder' });
     const db = load();
-    found.forEach((it) => upsert(db, it)); save(db);
+    found.forEach((it) => { dropCovered(db, it); upsert(db, it); }); save(db);
     res.json({ added: found.length, items: db.items });
   });
 
