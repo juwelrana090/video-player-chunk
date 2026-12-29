@@ -131,6 +131,41 @@
     #sideResizer { width: 7px; margin: 0 -3px 0 -4px; flex-shrink: 0; position: relative; z-index: 20; cursor: col-resize; touch-action: none; transition: background .15s; }
     #sideResizer:hover, #sideResizer.drag { background: rgba(255, 106, 0, .7); }
     #sidebar[style*="display: none"] + #sideResizer { display: none; }
+
+    /* ── polish ── */
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased }
+    ::-webkit-scrollbar { width: 8px; height: 8px }
+    ::-webkit-scrollbar-thumb { background: #333338; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box }
+    button:focus-visible, select:focus-visible, .recent-dir:focus-visible { outline: 2px solid #ff8a1e; outline-offset: 1px }
+    #brand .logo { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ff6a00, #ff9a2e); font-size: 12px; box-shadow: 0 2px 10px rgba(255,106,0,.35) }
+    #brand .name { font-size: 13px; font-weight: 800; letter-spacing: .2px; white-space: nowrap }
+    #brand .name b { font-weight: 500; color: rgba(255,255,255,.55) }
+    #topNow { text-align: center }
+    #sidebar .thumb { width: 76px; height: 43px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06) }
+    #fileList { padding: 6px }
+    #fileList .file-row, #fileList [data-dir-path] { border-radius: 9px; gap: 10px; margin-bottom: 2px }
+    #fileList .row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; overflow-wrap: anywhere }
+    #recentList { align-items: center; gap: 6px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none }
+    .recent-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.3); flex-shrink: 0 }
+    .recent-dir { display: flex; align-items: center; gap: 5px; flex-shrink: 0; max-width: 150px; padding: 3px 10px; border-radius: 999px; background: #252529; font-size: 11px; color: rgba(255,255,255,.55); cursor: pointer }
+    .recent-dir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .recent-dir:hover { color: #fff; background: #333338 }
+    #urlStatus:empty { display: none }
+    #recentList { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent) }
+    #recentList::after { content: ''; flex: 0 0 18px }
+    #fileList .row-title + div span { white-space: nowrap }
+    #sidebar { container: sidebar / inline-size }
+    @container sidebar (max-width: 270px) { #sidebar .thumb { width: 54px; height: 32px } #fileCount { display: none } #btnSortDir { margin-right: 0 } #btnViewList, #btnViewGrid, #btnSortDir { padding-left: 4px; padding-right: 4px } #fileList .row-title + div span:first-child { display: none } }
+    .vph-icon { width: 76px; height: 76px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ff8a1e; background: rgba(255,106,0,.1); border: 1px solid rgba(255,106,0,.2) }
+    #vph .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 14px; padding: 0 16px; font-size: 11px; color: rgba(255,255,255,.35) }
+    kbd { display: inline-block; min-width: 20px; padding: 1px 6px; margin-right: 3px; border-radius: 5px; border: 1px solid rgba(255,255,255,.14); border-bottom-width: 2px; background: #1a1a1e; font: 600 10px ui-monospace, monospace; color: rgba(255,255,255,.65); text-align: center }
+    #controls { container-type: inline-size }
+    .ctl-row .btn { min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,.8) }
+    .ctl-row .btn:hover { color: #fff }
+    .ctl-row .btn.on { background: rgba(255,106,0,.14) }
+    #btnPlay { width: 38px; height: 38px; margin-right: 4px; border-radius: 999px; background: #ff6a00; color: #fff; font-size: 17px }
+    #btnPlay:hover { background: #ff8a1e }
+    @container (max-width: 680px) { .ctl-row { flex-wrap: wrap; row-gap: 6px } #volRange { display: none } }
   </style>
 </head>
 
@@ -138,6 +173,11 @@
 
   <!-- TOPBAR -->
   <div class="h-11 bg-vlc-srf border-b border-white/5 flex items-center px-4 gap-3 flex-shrink-0">
+    <div id="brand" class="flex items-center gap-2 flex-shrink-0">
+      <span class="logo"><span data-icon="play" class="ic-wrap"></span></span>
+      <span class="name">VLC <b>Local Player</b></span>
+    </div>
+    <div class="w-px h-5 bg-white/10 flex-shrink-0"></div>
     <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-0.5 flex-shrink-0">
       <button id="btnLibrary" title="Library (L)" onclick="Lib.open()"
         class="navseg flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all"><span data-icon="library" class="ic-wrap"></span> Library</button>
@@ -146,10 +186,6 @@
     </div>
     <button id="btnSidebar" title="Hide/Show sidebar (B)"
       class="btn p-1.5 rounded-lg text-[17px] hover:bg-white/10 transition-all flex-shrink-0"><span data-icon="sidebar" class="ic-wrap"></span></button>
-    <div
-      class="flex items-center gap-1.5 bg-gradient-to-r from-vlc-orange to-vlc-orange2 px-3 py-1 rounded-full text-xs font-bold text-white flex-shrink-0">
-      <span data-icon="play" class="ic-wrap "></span> VLC</div>
-    <span class="font-semibold text-sm flex-shrink-0">Local Player</span>
     <div id="topNow" class="flex-1 text-xs text-white/30 overflow-hidden text-ellipsis whitespace-nowrap px-2">No file
       loaded</div>
     <!-- FIX 1: use style="display:none" NOT class="hidden" for JS-toggled elements -->
@@ -169,7 +205,7 @@
       <div class="p-3 flex-shrink-0 border-b border-white/5 space-y-2">
         <div class="text-[10px] font-bold tracking-widest uppercase text-white/30"><span data-icon="folder" class="ic-wrap mr-1"></span> Video Folder</div>
         <div class="flex gap-2">
-          <input id="pathInput" type="text" placeholder="Scanning your Videos folder..." class="flex-1 bg-vlc-srf2 border border-white/10 rounded-lg px-3 py-2 text-xs text-white
+          <input id="pathInput" type="text" placeholder="Folder path" class="flex-1 bg-vlc-srf2 border border-white/10 rounded-lg px-3 py-2 text-xs text-white
                  placeholder-white/20 outline-none focus:border-vlc-orange/50 transition-colors min-w-0">
           <button onclick="scanFolder()"
             class="px-3 py-2 bg-vlc-orange hover:bg-vlc-orange2 rounded-lg text-xs font-bold text-white transition-colors flex-shrink-0">Scan</button>
@@ -211,8 +247,7 @@
 </div>
 
 <!-- RECENT FOLDERS: FIX 1 — style="display:none" not hidden class -->
-      <div id="recentList" style="display:none" class="border-b border-white/5 flex-shrink-0 max-h-32 overflow-y-auto">
-        <div class="px-3 pt-1.5 pb-0.5 text-[9px] font-bold uppercase tracking-widest text-white/20">Recent</div>
+      <div id="recentList" style="display:none" class="border-b border-white/5 flex-shrink-0">
         <!-- items rendered by renderRecent() -->
       </div>
 
@@ -220,7 +255,7 @@
       <div class="flex items-center justify-between px-3 py-2 bg-vlc-bg2 border-b border-white/5 flex-shrink-0">
         <div class="flex items-center gap-2">
           <span class="text-[10px] font-bold uppercase tracking-widest text-white/30"
-            >Library</span
+            >Videos</span
           >
           <span
             id="fileCount"
@@ -273,8 +308,13 @@
 
         <!-- Placeholder -->
         <div id="vph" class="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
-          <div class="text-6xl opacity-10"><span data-icon="film" class="ic-wrap "></span></div>
-          <div class="text-white/20 text-sm text-center leading-relaxed">Scan a folder and click a video to play</div>
+          <div class="vph-icon"><span data-icon="film" class="ic-wrap "></span></div>
+          <div class="text-white/60 text-base font-semibold">Nothing playing</div>
+          <div class="text-white/30 text-xs">Scan a folder and click a video to start</div>
+          <div class="keys">
+            <span><kbd>Space</kbd> Play / pause</span><span><kbd>←</kbd><kbd>→</kbd> Skip 10s</span>
+            <span><kbd>F</kbd> Fullscreen</span><span><kbd>B</kbd> Sidebar</span>
+          </div>
         </div>
 
         <!-- Loading: FIX 1 — style="display:none" not Tailwind hidden -->
@@ -314,7 +354,7 @@
       </div>
 
       <!-- CONTROLS -->
-      <div class="flex-shrink-0 bg-gradient-to-t from-black/95 to-black/70 px-4 pt-2 pb-3 border-t border-white/[0.04]">
+      <div id="controls" class="flex-shrink-0 bg-gradient-to-t from-black/95 to-black/70 px-4 pt-2 pb-3 border-t border-white/[0.04]">
         <!-- Seek bar -->
         <div class="seek-wrap relative flex items-center h-5 cursor-pointer mb-2">
           <div class="seek-bar relative w-full h-1 bg-white/10 rounded-full transition-all duration-100" id="sbar">
@@ -332,7 +372,7 @@
         </div>
 
         <!-- Button row -->
-        <div class="flex items-center gap-0.5">
+        <div class="ctl-row flex items-center gap-0.5">
           <button id="btnPlay"
             class="btn p-1.5 rounded-lg text-xl hover:bg-white/10 active:scale-90 transition-all"><span data-icon="play" class="ic-wrap "></span></button>
           <button id="btnStop"
@@ -829,14 +869,20 @@
 
     function renderRecent() {
       const el = $('recentList'); if (!S.recentDirs.length) { el.style.display = 'none'; return; }
-      el.style.display = 'block';
+      el.style.display = 'flex';
       // FIX 3: use data-dir attribute, not inline onclick with escaped strings
-      const hd = '<div class="px-3 pt-1.5 pb-0.5 text-[9px] font-bold uppercase tracking-widest text-white/20">Recent</div>';
+      const hd = '<span class="recent-label">Recent</span>';
       el.innerHTML = hd + S.recentDirs.map(d => {
         const label = d.replace(/\\/g, '/').split('/').filter(Boolean).pop() || d;
-        return `<div class="recent-dir block w-full text-left px-3 py-1.5 text-[11px] text-white/30 hover:text-white hover:bg-vlc-srf2 truncate transition-colors cursor-pointer" data-dir="${escH(d)}" title="${escH(d)}"><span class="inline-block mr-1">${ICON.folder}</span>${escH(label)}</div>`;
+        return `<div class="recent-dir" data-dir="${escH(d)}" title="${escH(d)}">${ICON.folder}<span>${escH(label)}</span></div>`;
       }).join('');
     }
+
+    // the chip row has no scrollbar, so let a normal mouse wheel move it sideways
+    $('recentList').addEventListener('wheel', e => {
+      if (!e.deltaY) return;
+      e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY;
+    }, { passive: false });
 
     // FIX 2+3: event delegation for file list AND recent list
     document.addEventListener('click', e => {
@@ -895,7 +941,7 @@
         <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer
                     hover:bg-vlc-srf2 transition-colors group border-b border-white/5 mb-1"
              data-dir-path="${escH(parent)}">
-          <div class="w-[52px] h-[33px] bg-vlc-srf2 rounded flex-shrink-0
+          <div class="thumb bg-vlc-srf2 rounded flex-shrink-0
                       flex items-center justify-center text-base text-white/40">
             ${ICON.up}
           </div>
@@ -914,7 +960,7 @@
         <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer
                     hover:bg-vlc-srf2 transition-colors group"
              data-dir-path="${escH(d.path)}">
-          <div class="w-[52px] h-[33px] bg-vlc-srf2 rounded flex-shrink-0
+          <div class="thumb bg-vlc-srf2 rounded flex-shrink-0
                       flex items-center justify-center text-lg text-white/30">
             ${ICON.folder}
           </div>
@@ -988,13 +1034,13 @@
           <div class="file-row flex items-center gap-2 px-2 py-1.5 cursor-pointer border-l-2 transition-colors
                       ${act ? 'bg-vlc-orange/10 border-vlc-orange' : 'hover:bg-vlc-srf2 border-transparent'}"
              data-path="${escH(f.path)}" data-name="${escH(f.name)}">
-            <div class="w-[52px] h-[33px] bg-vlc-srf3 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-base">
+            <div class="thumb bg-vlc-srf3 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-base">
               <img src="/thumb?path=${encodeURIComponent(f.path)}" alt=""
                    class="w-full h-full object-cover"
                    onerror="this.parentNode.innerHTML=ICON.film">
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-xs font-medium truncate ${act ? 'text-vlc-orange2' : 'text-white'}"
+              <div class="row-title text-xs font-medium ${act ? 'text-vlc-orange2' : 'text-white'}"
                    title="${escH(f.name)}">${escH(f.name)}</div>
               <div class="flex items-center gap-1.5 mt-0.5">
                 <span class="text-[9px] font-bold uppercase px-1 py-px rounded bg-vlc-srf3 text-white/25">${escH(ext)}</span>
@@ -1775,7 +1821,7 @@ $('urlInput')?.addEventListener('keydown', (e) => {
       }
     });
   </script>
-  <script src="/lib-ui.js?v=5"></script>
+  <script src="/lib-ui.js?v=6"></script>
 </body>
 
 </html>

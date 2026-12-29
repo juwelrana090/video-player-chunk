@@ -34,6 +34,7 @@ const Lib = (() => {
   .lb-card:hover{transform:translateY(-4px) scale(1.03);z-index:2}
   .lb-poster{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#1a1a1e;border:1px solid rgba(255,255,255,.07);box-shadow:0 6px 18px rgba(0,0,0,.45)}
   .lb-poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
+  .lb-poster img.frame{object-fit:contain}
   .lb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:rgba(255,255,255,.12);background:linear-gradient(160deg,#252529,#141417)}
   .lb-badge{z-index:3;position:absolute;left:8px;top:8px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;gap:4px;align-items:center}
   .lb-badge.loc{left:auto;right:8px;color:#ff8a1e}
@@ -113,12 +114,15 @@ const Lib = (() => {
     return j;
   }
 
+  const firstFile = (it) => it.seasons?.[0]?.episodes?.[0]?.path || it.files?.[0] || it.path;
   function card(it) {
+    const frame = !it.poster && it.source === 'local' && firstFile(it);
     const sub = it.type === 'series' ? `${it.seasons.length} season${it.seasons.length > 1 ? 's' : ''} · ${epCount(it)} ep` : (it.files ? it.files.length + ' files' : 'Movie');
     return `<div class="lb-card" data-id="${it.id}">
       <div class="lb-poster">
         <div class="lb-ph">${ICON[it.type === 'series' ? 'tv' : 'movie']}</div>
         ${it.poster ? `<img loading="lazy" src="${esc(pic(it.poster))}" alt="" onerror="this.remove()">` : ''}
+        ${frame ? `<img class="frame" loading="lazy" src="/thumb?path=${esc(encodeURIComponent(frame))}" alt="" onerror="this.remove()">` : ''}
         <span class="lb-badge">${ICON[it.type === 'series' ? 'tv' : 'movie']}${it.type === 'series' ? 'Series' : 'Movie'}</span>
         ${it.source === 'local' ? `<span class="lb-badge loc">${ICON.folder} Local</span>` : ''}
         <div class="lb-over"><div class="lb-play">${ICON.play}</div></div>
