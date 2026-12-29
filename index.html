@@ -145,17 +145,26 @@
     #fileList { padding: 6px }
     #fileList .file-row, #fileList [data-dir-path] { border-radius: 9px; gap: 10px; margin-bottom: 2px }
     #fileList .row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; overflow-wrap: anywhere }
-    #recentList { align-items: center; gap: 6px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none }
-    .recent-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.3); flex-shrink: 0 }
-    .recent-dir { display: flex; align-items: center; gap: 5px; flex-shrink: 0; max-width: 150px; padding: 3px 10px; border-radius: 999px; background: #252529; font-size: 11px; color: rgba(255,255,255,.55); cursor: pointer }
-    .recent-dir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-    .recent-dir:hover { color: #fff; background: #333338 }
+    .tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,.05) }
+    .tabs .tab { flex: 1; justify-content: center }
+    .tab { display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: rgba(255,255,255,.35); border-bottom: 2px solid transparent }
+    .tab:hover { color: #fff }
+    .tab.active { color: #ff8a1e; border-bottom-color: #ff8a1e }
+    .list-bar .tab { padding: 10px 7px 8px; letter-spacing: .03em; gap: 5px }
+    #listTools { padding-right: 4px }
+    #listTools button { margin: 0; padding-left: 5px; padding-right: 5px }
+    #sortBy { width: 62px }
+    #recentList { padding: 6px }
+    #recentList .empty { padding: 40px 0; text-align: center; font-size: 12px; color: rgba(255,255,255,.2) }
+    .recent-dir { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 7px; font-size: 12px; color: rgba(255,255,255,.6); cursor: pointer }
+    .recent-dir .name { flex-shrink: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .recent-dir .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: rgba(255,255,255,.25) }
+    .recent-dir:hover { color: #fff; background: #252529 }
+    .recent-dir.active { color: #ff8a1e; background: rgba(255,106,0,.1) }
     #urlStatus:empty { display: none }
-    #recentList { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent) }
-    #recentList::after { content: ''; flex: 0 0 18px }
     #fileList .row-title + div span { white-space: nowrap }
     #sidebar { container: sidebar / inline-size }
-    @container sidebar (max-width: 270px) { #sidebar .thumb { width: 54px; height: 32px } #fileCount { display: none } #btnSortDir { margin-right: 0 } #btnViewList, #btnViewGrid, #btnSortDir { padding-left: 4px; padding-right: 4px } #fileList .row-title + div span:first-child { display: none } }
+    @container sidebar (max-width: 270px) { #sidebar .thumb { width: 54px; height: 32px } #fileCount { display: none } .tabs .tab { padding-left: 4px; padding-right: 4px; letter-spacing: .03em } #btnSortDir { margin-right: 0 } #btnViewList, #btnViewGrid, #btnSortDir { padding-left: 4px; padding-right: 4px } #fileList .row-title + div span:first-child { display: none } }
     .vph-icon { width: 76px; height: 76px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ff8a1e; background: rgba(255,106,0,.1); border: 1px solid rgba(255,106,0,.2) }
     #vph .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 14px; padding: 0 16px; font-size: 11px; color: rgba(255,255,255,.35) }
     kbd { display: inline-block; min-width: 20px; padding: 1px 6px; margin-right: 3px; border-radius: 5px; border: 1px solid rgba(255,255,255,.14); border-bottom-width: 2px; background: #1a1a1e; font: 600 10px ui-monospace, monospace; color: rgba(255,255,255,.65); text-align: center }
@@ -201,9 +210,14 @@
     <!-- SIDEBAR -->
     <aside id="sidebar" class="w-72 flex-shrink-0 bg-vlc-srf border-r border-white/5 flex flex-col overflow-hidden">
 
+      <!-- SOURCE TABS: local folder / stream URL -->
+      <div class="tabs flex-shrink-0" role="tablist">
+        <button type="button" role="tab" id="tabFolder" class="tab active" aria-selected="true" onclick="showSource('folder'); this.blur()"><span data-icon="folder" class="ic-wrap"></span> Video Folder</button>
+        <button type="button" role="tab" id="tabStream" class="tab" aria-selected="false" onclick="showSource('stream'); this.blur()"><span data-icon="globe" class="ic-wrap"></span> Stream URL</button>
+      </div>
+
       <!-- FOLDER INPUT -->
-      <div class="p-3 flex-shrink-0 border-b border-white/5 space-y-2">
-        <div class="text-[10px] font-bold tracking-widest uppercase text-white/30"><span data-icon="folder" class="ic-wrap mr-1"></span> Video Folder</div>
+      <div id="paneFolder" class="p-3 flex-shrink-0 border-b border-white/5 space-y-2">
         <div class="flex gap-2">
           <input id="pathInput" type="text" placeholder="Folder path" class="flex-1 bg-vlc-srf2 border border-white/10 rounded-lg px-3 py-2 text-xs text-white
                  placeholder-white/20 outline-none focus:border-vlc-orange/50 transition-colors min-w-0">
@@ -223,10 +237,7 @@
       </div>
 
       <!-- STREAM URL ── online video URL / HLS / proxy -->
-<div class="px-3 py-2.5 flex-shrink-0 border-b border-white/5 space-y-2">
-  <div class="text-[10px] font-bold tracking-widest uppercase text-white/30">
-    <span data-icon="globe" class="ic-wrap mr-1"></span> Stream URL
-  </div>
+<div id="paneStream" style="display:none" class="p-3 flex-shrink-0 border-b border-white/5 space-y-2">
   <div class="flex gap-2">
     <input
       id="urlInput"
@@ -246,25 +257,15 @@
   <div id="urlStatus" class="text-[11px] min-h-[14px] text-white/30"></div>
 </div>
 
-<!-- RECENT FOLDERS: FIX 1 — style="display:none" not hidden class -->
-      <div id="recentList" style="display:none" class="border-b border-white/5 flex-shrink-0">
-        <!-- items rendered by renderRecent() -->
-      </div>
-
-      <!-- FILE LIST HEADER -->
-      <div class="flex items-center justify-between px-3 py-2 bg-vlc-bg2 border-b border-white/5 flex-shrink-0">
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-widest text-white/30"
-            >Videos</span
-          >
-          <span
-            id="fileCount"
-            class="text-[11px] text-white/30 bg-vlc-srf2 px-2 py-0.5 rounded-full"
-            >0</span
-          >
+<!-- LIST TABS: videos in the folder / recent folders -->
+      <div class="list-bar flex flex-wrap items-center justify-between border-b border-white/5 flex-shrink-0">
+        <div class="flex" role="tablist">
+          <button type="button" role="tab" id="tabVideos" class="tab active" aria-selected="true" onclick="showList('videos'); this.blur()">Videos
+            <span id="fileCount" class="text-[11px] text-white/30 bg-vlc-srf2 px-1.5 rounded-full">0</span></button>
+          <button type="button" role="tab" id="tabRecent" class="tab" aria-selected="false" onclick="showList('recent'); this.blur()">Recent</button>
         </div>
         <!-- Sort order + view toggle: list / grid -->
-        <div class="flex items-center gap-0.5">
+        <div id="listTools" class="flex items-center gap-0.5 ml-auto py-1 pr-2">
           <select id="sortBy" onchange="setSort(this.value); this.blur()" title="Sort by"
             class="bg-vlc-srf3 text-white/60 text-[10px] rounded px-1 py-1 outline-none cursor-pointer">
             <option value="name">Name</option>
@@ -292,6 +293,9 @@
           </button>
         </div>
       </div>
+
+      <!-- RECENT FOLDERS -->
+      <div id="recentList" style="display:none" class="flex-1 overflow-y-auto"></div>
 
       <!-- FILE LIST: FIX 2 — uses event delegation, data-path / data-name attrs -->
       <div id="fileList" class="flex-1 overflow-y-auto p-1">
@@ -697,6 +701,7 @@
 
     // Main URL player entry point
     async function playUrl(inputUrl) {
+      showSource('stream'); // load errors are reported in this tab
       const url = (inputUrl || $("urlInput")?.value || "").trim();
       if (!url) {
         showOSD("Enter a URL first", 'warn');
@@ -861,34 +866,47 @@
         const parts = d.dir.replace(/\\/g, '/').split('/').filter(Boolean);
         $('folderBadge').textContent = parts[parts.length - 1] || d.dir; $('folderBadge').style.display = '';
         renderRecent();
+        showList('videos');
         S._lastDirs = d.dirs || [];
         S._lastFiles = d.files || [];
         renderBrowser(S._lastDirs, S._lastFiles);
       } catch (err) { st.textContent = err.message; st.style.color = '#f87171'; }
     }
 
-    function renderRecent() {
-      const el = $('recentList'); if (!S.recentDirs.length) { el.style.display = 'none'; return; }
-      el.style.display = 'flex';
-      // FIX 3: use data-dir attribute, not inline onclick with escaped strings
-      const hd = '<span class="recent-label">Recent</span>';
-      el.innerHTML = hd + S.recentDirs.map(d => {
-        const label = d.replace(/\\/g, '/').split('/').filter(Boolean).pop() || d;
-        return `<div class="recent-dir" data-dir="${escH(d)}" title="${escH(d)}">${ICON.folder}<span>${escH(label)}</span></div>`;
-      }).join('');
+    function selectTab(id, on) {
+      $(id).classList.toggle('active', on);
+      $(id).setAttribute('aria-selected', on);
+    }
+    function showSource(name) {
+      const stream = name === 'stream';
+      selectTab('tabFolder', !stream); selectTab('tabStream', stream);
+      $('paneFolder').style.display = stream ? 'none' : '';
+      $('paneStream').style.display = stream ? '' : 'none';
+    }
+    function showList(name) {
+      const recent = name === 'recent';
+      selectTab('tabVideos', !recent); selectTab('tabRecent', recent);
+      $('recentList').style.display = recent ? '' : 'none';
+      $('fileList').style.display = recent ? 'none' : '';
+      $('listTools').style.visibility = recent ? 'hidden' : '';
     }
 
-    // the chip row has no scrollbar, so let a normal mouse wheel move it sideways
-    $('recentList').addEventListener('wheel', e => {
-      if (!e.deltaY) return;
-      e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY;
-    }, { passive: false });
+    function renderRecent() {
+      const el = $('recentList');
+      if (!S.recentDirs.length) { el.innerHTML = '<div class="empty">No recent folders yet</div>'; return; }
+      // FIX 3: use data-dir attribute, not inline onclick with escaped strings
+      el.innerHTML = S.recentDirs.map(d => {
+        const parts = d.replace(/\\/g, '/').split('/').filter(Boolean);
+        const label = parts.pop() || d;
+        return `<div class="recent-dir${d === S.currentDir ? ' active' : ''}" data-dir="${escH(d)}" title="${escH(d)}">${ICON.folder}<span class="name">${escH(label)}</span><span class="where">${escH(parts.pop() || '')}</span></div>`;
+      }).join('');
+    }
 
     // FIX 2+3: event delegation for file list AND recent list
     document.addEventListener('click', e => {
       // Recent folder click
       const rd = e.target.closest('.recent-dir');
-      if (rd) { const d = rd.dataset.dir; if (d) { $('pathInput').value = d; scanFolder(d); } return; }
+      if (rd) { const d = rd.dataset.dir; if (d) { showSource('folder'); $('pathInput').value = d; scanFolder(d); } return; }
       // Subfolder row click — navigate into dir
       const dr = e.target.closest('[data-dir-path]');
       if (dr) { const dp = dr.dataset.dirPath; if (dp) { $('pathInput').value = dp; scanFolder(dp); } return; }
